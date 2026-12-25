@@ -103,7 +103,29 @@ const server = http.createServer((req, res) => {
   fs.createReadStream(target).pipe(res);
 });
 
+/* One-time staging seed: when SEED_STAGING_DUMP=1 and the database has no Barkot tables yet,
+   load scripts/render-staging-seed.sql (an exact copy of the verified local barkot_test DB).
+   Never touches a database that already has the items table, so restarts and redeploys keep live data. */
+async function seedIfEmpty() {
+  if (process.env.SEED_STAGING_DUMP !== "1") return;
+  const { Client } = require("pg");
+  const c = new Client({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 15000 });
+  await c.connect();
+  try {
+    const r = await c.query("SELECT to_regclass('public.items') AS t");
+    if (r.rows[0].t) { console.log("seed: items table already exists, skipping"); return; }
+    const sql = fs.readFileSync(path.join(__dirname, "scripts", "render-staging-seed.sql"), "utf8");
+    await c.query("BEGIN");
+    try { await c.query(sql); await c.query("COMMIT"); }
+    catch (e) { await c.query("ROLLBACK").catch(() => {}); throw e; }
+    const n = await c.query("SELECT count(*)::int AS n FROM public.items");
+    console.log("seed: loaded staging dump, items =" + n.rows[0].n);
+  } finally { await c.end().catch(() => {}); }
+}
+
 const PORT = Number(process.env.PORT) || 3000;
-server.listen(PORT, "0.0.0.0", () => console.log("BARKOT CAFE server listening on 0.0.0.0:" + PORT));
+seedIfEmpty().then(() => {
+  server.listen(PORT, "0.0.0.0", () => console.log("BARKOT CAFE server listening on 0.0.0.0:" + PORT));
+}).catch(e => { console.error("seed failed:", e.message); process.exit(1); });
 server.keepAliveTimeout = 65000;
 server.headersTimeout = 66000;
