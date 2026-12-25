@@ -318,7 +318,9 @@ function client(role) {
   const tPrepId = sPrep.d.sent.stations.kitchen.ticket_id;
   await Ki("POST", `/tickets/${tPrepId}/status`, { status: "preparing" });
   const cofPrepDeduct = (await A("GET", "/inventory/ingredients")).d.ingredients.find(i => i.id === coffeeId).current_stock;
-  const voidPrepRes = await W1("POST", `/orders/${o5}/line`, { line_id: sentPrepLineId, void: true, reason: "Burnt" });
+  const voidPrepBlocked = await W1("POST", `/orders/${o5}/line`, { line_id: sentPrepLineId, void: true, reason: "Burnt" });
+  ok(voidPrepBlocked.s === 403, "void while 'preparing' blocked without Manager PIN");
+  const voidPrepRes = await W1("POST", `/orders/${o5}/line`, { line_id: sentPrepLineId, void: true, reason: "Burnt", manager_pin: "111111", stock_disposition: "waste" });
   const cofPrepAfterVoid = (await A("GET", "/inventory/ingredients")).d.ingredients.find(i => i.id === coffeeId).current_stock;
   ok(near(cofPrepAfterVoid, cofPrepDeduct) && voidPrepRes.d.inventory.wasted.length === 1, "void while 'preparing' logs waste & does NOT restore stock", { cofPrepDeduct, cofPrepAfterVoid });
 

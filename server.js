@@ -124,8 +124,11 @@ async function seedIfEmpty() {
 }
 
 const PORT = Number(process.env.PORT) || 3000;
-seedIfEmpty().then(() => {
+seedIfEmpty().then(async () => {
+  const OPS = require("./lib/operations.js");
+  await OPS.ensureOperationsSchema();
+  console.log("ops: v10 schema ready");
   server.listen(PORT, "0.0.0.0", () => console.log("BARKOT CAFE server listening on 0.0.0.0:" + PORT));
-}).catch(e => { console.error("seed failed:", e.message); process.exit(1); });
+}).catch(e => { console.error("boot failed:", e.message); process.exit(1); });
 server.keepAliveTimeout = 65000;
 server.headersTimeout = 66000;

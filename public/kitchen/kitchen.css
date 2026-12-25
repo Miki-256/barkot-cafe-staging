@@ -145,7 +145,7 @@ body.is-bar .k-brand .st-badge{background:rgba(230,185,128,0.16);color:#EBC38D;b
 .k-card.st-preparing .k-qty{color:#F2B84B}
 .k-card.st-ready .k-qty{color:#5BD38A}
 .k-ln{flex:1;color:#FAF5EC}
-.k-note{margin-top:3px;font-size:13.5px;color:#E6B980;font-weight:400}
+.k-note{display:inline-block;margin-top:4px;padding:3px 9px;border-radius:6px;background:rgba(245,151,86,0.22);border:1px solid #F59756;font-size:13.5px;color:#FFE2C4;font-weight:700;letter-spacing:.01em}
 
 /* Big Rounded Tap Targets */
 .k-act{display:flex;gap:8px;flex-wrap:wrap}
@@ -179,3 +179,6 @@ body.is-bar .k-brand .st-badge{background:rgba(230,185,128,0.16);color:#EBC38D;b
   .k-board{grid-template-columns:1fr;padding:14px}
   .k-col{min-height:auto}
 }
+
+/* v10 modifier highlight */
+.knote,.kt-note,.kitem .note,.note{display:inline-block;margin-top:4px;padding:3px 9px;border-radius:6px;background:rgba(245,151,86,0.22);border:1px solid #F59756;color:#FFD8B8;font-weight:700;font-size:13px;letter-spacing:.01em}

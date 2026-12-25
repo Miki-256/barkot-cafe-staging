@@ -1,7 +1,7 @@
 "use strict";
 const S = { csrf: "" }, api = makeApi("/api/admin", S), root = $("#root");
 let tab = "items", M = null, secFilter = 0;
-const TABS = [["items", "Dishes"], ["inventory", "Inventory & Recipes"], ["sections", "Sections"], ["tables", "Tables"], ["settings", "Settings"], ["cashiers", "Cashiers & waiters"], ["reports", "Reports"], ["qr", "Menu QR"], ["printmenu", "Print menu"]];
+const TABS = [["orders", "Orders Console"], ["shifts", "Shifts & Z-Reports"], ["items", "Dishes"], ["inventory", "Inventory & Recipes"], ["sections", "Sections"], ["tables", "Tables"], ["tips", "Tips & Performance"], ["audit", "Voids & Waste Audit"], ["cashiers", "Cashiers & waiters"], ["reports", "Reports"], ["sop", "Operations SOP"], ["qr", "Menu QR"], ["printmenu", "Print menu"], ["settings", "Settings"]];
 async function boot() {
   try { S.csrf = (await api("GET", "/state")).csrf; } catch { return showLogin(); }
   $("#out").classList.remove("hidden"); view();
@@ -9,9 +9,9 @@ async function boot() {
 function showLogin() { window.QRX && QRX.clear(); document.body.classList.remove("zr-print"); $("#out").classList.add("hidden"); loginView(root, "Admin login", "/brand/logo-512.png", false, boot, "/api/admin"); }
 $("#out").addEventListener("click", async () => { try { await api("POST", "/logout", {}); } catch {} S.csrf = ""; showLogin(); });
 const ADM_GROUPS = [
-  ["Operations", [["items", "01", "Dishes"], ["inventory", "02", "Inventory & Recipes"], ["sections", "03", "Sections"], ["tables", "04", "Tables"]]],
-  ["Team & Insights", [["cashiers", "05", "Cashiers & waiters"], ["reports", "06", "Reports"]]],
-  ["Menu & Brand", [["qr", "07", "Menu QR"], ["printmenu", "08", "Print menu"], ["settings", "09", "Settings"]]]
+  ["Operations", [["orders", "01", "Orders Console"], ["shifts", "02", "Shifts & Z-Reports"], ["items", "03", "Dishes"], ["inventory", "04", "Inventory & Recipes"], ["sections", "05", "Sections"], ["tables", "06", "Tables"]]],
+  ["Team & Controls", [["tips", "07", "Tips & Performance"], ["audit", "08", "Voids & Waste Audit"], ["cashiers", "09", "Cashiers & waiters"], ["reports", "10", "Reports"], ["sop", "11", "Operations SOP"]]],
+  ["Menu & Brand", [["qr", "12", "Menu QR"], ["printmenu", "13", "Print menu"], ["settings", "14", "Settings"]]]
 ];
 async function view() {
   window.QRX && QRX.clear(); document.body.classList.remove("zr-print"); /* leaving/refreshing a tab: drop the print-mode classes (Menu QR, Z report) */
@@ -45,7 +45,7 @@ async function view() {
     err, body
   );
   root.replaceChildren(h("div", { class: "adm-shell" }, sidebar, main));
-  try { await ({ items, inventory: (b, e) => window.INV_UI.render(b, e, api), sections, tables, settings, cashiers, reports, qr, printmenu })[tab](body, err); } catch (e) { if (e.status === 401) showLogin(); else flash(err, e.message); }
+  try { await ({ orders: (b, e) => window.OPS_UI.renderOrders(b, e, api), shifts: (b, e) => window.OPS_UI.renderShifts(b, e, api), tips: (b, e) => window.OPS_UI.renderTips(b, e, api), audit: (b, e) => window.OPS_UI.renderAudit(b, e, api), sop: (b, e) => window.OPS_UI.renderSop(b, e, api), items, inventory: (b, e) => window.INV_UI.render(b, e, api), sections, tables, settings, cashiers, reports, qr, printmenu })[tab](body, err); } catch (e) { if (e.status === 401) showLogin(); else flash(err, e.message); }
 }
 const field = (lbl, el) => h("div", null, h("label", null, lbl), el);
 /* ---- dishes ---- */

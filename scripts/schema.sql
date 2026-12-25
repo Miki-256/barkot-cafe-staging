@@ -213,3 +213,104 @@ CREATE INDEX IF NOT EXISTS stock_counts_ing_idx ON stock_counts(ingredient_id, c
 
 -- Version tracking for event-driven waiter notifications
 INSERT INTO settings(key, value) VALUES ('waiter_v', '1') ON CONFLICT (key) DO NOTHING;
+
+-- v10: commercial restaurant operations SOP (Odoo POS / Toast / Square style; additive only, zero data loss)
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS guest_count integer NOT NULL DEFAULT 1;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS discount_type text NOT NULL DEFAULT 'fixed';
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS discount_pct numeric(5,2) NOT NULL DEFAULT 0;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS discount_amount numeric(12,2) NOT NULL DEFAULT 0;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS discount_approved_by text NOT NULL DEFAULT '';
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS service_charge numeric(12,2) NOT NULL DEFAULT 0;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS tax_amount numeric(12,2) NOT NULL DEFAULT 0;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS tip_amount numeric(12,2) NOT NULL DEFAULT 0;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS tip_waiter_id integer;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS tip_waiter_name text NOT NULL DEFAULT '';
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_method text NOT NULL DEFAULT '';
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_breakdown jsonb;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS shift_id integer;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS canceled_by text NOT NULL DEFAULT '';
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS canceled_at timestamptz;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS stock_disposition text NOT NULL DEFAULT 'none';
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS refund_amount numeric(12,2) NOT NULL DEFAULT 0;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS refund_reason text NOT NULL DEFAULT '';
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS refunded_by text NOT NULL DEFAULT '';
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS refunded_at timestamptz;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS refund_disposition text NOT NULL DEFAULT 'none';
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS course_status text NOT NULL DEFAULT 'fired';
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS table_status_note text NOT NULL DEFAULT '';
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS parent_order_id integer;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS split_label text NOT NULL DEFAULT '';
+CREATE INDEX IF NOT EXISTS orders_shift_idx ON orders(shift_id);
+CREATE INDEX IF NOT EXISTS orders_parent_idx ON orders(parent_order_id);
+
+-- Order line modifiers, comp, manager approval & stock disposition
+ALTER TABLE order_lines ADD COLUMN IF NOT EXISTS stock_disposition text NOT NULL DEFAULT 'none';
+ALTER TABLE order_lines ADD COLUMN IF NOT EXISTS comped boolean NOT NULL DEFAULT false;
+ALTER TABLE order_lines ADD COLUMN IF NOT EXISTS comp_reason text NOT NULL DEFAULT '';
+ALTER TABLE order_lines ADD COLUMN IF NOT EXISTS approved_by text NOT NULL DEFAULT '';
+ALTER TABLE order_lines ADD COLUMN IF NOT EXISTS modifiers jsonb NOT NULL DEFAULT '[]'::jsonb;
+
+-- Live floor plan state on tables
+ALTER TABLE tables ADD COLUMN IF NOT EXISTS floor_status text NOT NULL DEFAULT 'available';
+ALTER TABLE tables ADD COLUMN IF NOT EXISTS guest_count integer NOT NULL DEFAULT 0;
+ALTER TABLE tables ADD COLUMN IF NOT EXISTS status_note text NOT NULL DEFAULT '';
+ALTER TABLE tables ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT now();
+
+-- Cashier shifts & Z-Report ledger
+CREATE TABLE IF NOT EXISTS pos_shifts (
+  id serial PRIMARY KEY,
+  cashier_id integer,
+  cashier_name text NOT NULL DEFAULT '',
+  opened_at timestamptz NOT NULL DEFAULT now(),
+  closed_at timestamptz,
+  status text NOT NULL DEFAULT 'open' CHECK (status IN ('open','closed')),
+  opening_cash numeric(12,2) NOT NULL DEFAULT 0,
+  expected_cash numeric(12,2) NOT NULL DEFAULT 0,
+  counted_cash numeric(12,2),
+  cash_variance numeric(12,2),
+  total_sales numeric(12,2) NOT NULL DEFAULT 0,
+  total_tips numeric(12,2) NOT NULL DEFAULT 0,
+  total_discounts numeric(12,2) NOT NULL DEFAULT 0,
+  total_voids numeric(12,2) NOT NULL DEFAULT 0,
+  total_refunds numeric(12,2) NOT NULL DEFAULT 0,
+  total_waste_est numeric(12,2) NOT NULL DEFAULT 0,
+  payment_summary jsonb NOT NULL DEFAULT '{}'::jsonb,
+  tips_by_waiter jsonb NOT NULL DEFAULT '[]'::jsonb,
+  bills_count integer NOT NULL DEFAULT 0,
+  notes text NOT NULL DEFAULT '',
+  closed_by text NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS pos_shifts_status_idx ON pos_shifts(status, opened_at DESC);
+
+-- Cash drawer movements (cash in, petty cash out, tip payout)
+CREATE TABLE IF NOT EXISTS cash_movements (
+  id serial PRIMARY KEY,
+  shift_id integer NOT NULL REFERENCES pos_shifts(id) ON DELETE CASCADE,
+  type text NOT NULL CHECK (type IN ('cash_in','cash_out','tip_payout')),
+  amount numeric(12,2) NOT NULL CHECK (amount > 0),
+  reason text NOT NULL DEFAULT '',
+  actor_name text NOT NULL DEFAULT '',
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS cash_movements_shift_idx ON cash_movements(shift_id, created_at DESC);
+
+-- Immutable commercial operations audit log
+CREATE TABLE IF NOT EXISTS order_audit_logs (
+  id bigserial PRIMARY KEY,
+  order_id integer,
+  action text NOT NULL CHECK (action IN (
+    'created','sent_to_kds','item_voided','order_canceled','manager_override',
+    'discount_applied','comp_applied','tip_added','table_transferred','bill_split',
+    'paid','refunded','shift_opened','shift_closed','cash_movement','bill_requested','table_cleaned'
+  )),
+  actor_role text NOT NULL DEFAULT '',
+  actor_name text NOT NULL DEFAULT '',
+  approved_by text NOT NULL DEFAULT '',
+  reason text NOT NULL DEFAULT '',
+  amount_delta numeric(12,2) NOT NULL DEFAULT 0,
+  details jsonb NOT NULL DEFAULT '{}'::jsonb,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS order_audit_logs_order_idx ON order_audit_logs(order_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS order_audit_logs_action_idx ON order_audit_logs(action, created_at DESC);
+CREATE INDEX IF NOT EXISTS order_audit_logs_created_idx ON order_audit_logs(created_at DESC);

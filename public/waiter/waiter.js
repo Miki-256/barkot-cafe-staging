@@ -138,10 +138,31 @@ function showLogin(msg) {
     if (last && list.some(w => String(w.id) === last)) sel.value = last;
   }).catch(() => flash(err, "Could not load waiters list."));
 }
+const W_FLOOR_META = {
+  available: { label: "Available", cls: "fl-avail" },
+  occupied: { label: "Occupied", cls: "fl-occ" },
+  in_kitchen: { label: "In Kitchen", cls: "fl-kds" },
+  ready: { label: "Ready!", cls: "fl-ready" },
+  bill_requested: { label: "Bill Req.", cls: "fl-bill" },
+  cleaning: { label: "Cleaning", cls: "fl-clean" },
+};
+const W_MODS = ["No onion", "Extra spicy", "Less sugar", "No ice", "Well done", "Medium rare", "Allergy", "Takeaway box"];
+const W_REASONS = ["Customer changed mind", "Wrong item entered", "Kitchen out of stock / 86", "Duplicate ticket", "Long wait / service issue", "Quality issue / remake", "Manager comp / VIP", "Other (specify)"];
+const W_MLABEL = { cash: "Cash", telebirr: "Telebirr", cbe_birr: "CBE Birr", card: "Card / POS", split: "Split" };
+
 async function openTable(t) {
   try {
     if (t.free) {
-      const r = await api("POST", "/orders", { table: t.label });
+      const gcInp = h("input", { type: "number", inputmode: "numeric", min: 1, max: 50, value: "2" });
+      const go = await dlg({
+        title: "Open Table " + t.label,
+        desc: "How many guests are seated?",
+        ok: "Open Table",
+        body: h("div", { class: "ops-stack" }, h("label", null, "Guest Count"), gcInp),
+        onOk: async () => Math.max(1, Number(gcInp.value || 1)),
+      });
+      if (!go) return;
+      const r = await api("POST", "/orders", { table: t.label, guest_count: go });
       CUR = await api("GET", "/orders/" + r.id);
     } else {
       CUR = await api("GET", "/orders/" + t.order_id);
@@ -153,12 +174,17 @@ async function openTable(t) {
     else dlg({ title: "Could not open table", desc: e.message, cancel: false });
   }
 }
+async function markTableClean(label, ev) {
+  ev.stopPropagation();
+  try { await api("POST", "/tables/" + encodeURIComponent(label) + "/status", { status: "available" }); await refreshTablesQuiet(); }
+  catch (e) { dlg({ title: "Error", desc: e.message, cancel: false }); }
+}
 function renderTables() {
   const list = ONLY_MINE ? TABLES.filter(t => t.free || t.waiter_id === S.me.id) : TABLES;
   const occCount = TABLES.filter(t => !t.free).length;
   root.replaceChildren(
     h("div", { class: "row between", style: "margin-bottom:12px" },
-      h("div", null, h("h2", null, "Floor Tables"), h("p", { class: "hint" }, occCount + " occupied · " + (TABLES.length - occCount) + " free")),
+      h("div", null, h("h2", null, "Live Floor Plan"), h("p", { class: "hint" }, occCount + " occupied · " + (TABLES.length - occCount) + " free")),
       h("div", { class: "row" },
         h("button", { class: "btn sm " + (ONLY_MINE ? "" : "sec"), onclick: () => { ONLY_MINE = !ONLY_MINE; renderTables(); } }, ONLY_MINE ? "My Tables ✓" : "All Tables"),
         h("button", { class: "btn sm grey", onclick: async () => { await refreshTablesQuiet(); await pollTickets(); } }, "↻")
@@ -167,14 +193,20 @@ function renderTables() {
     h("div", { class: "tgrid" }, list.map(t => {
       const isMine = !t.free && t.waiter_id === S.me.id;
       const readyCnt = Number(t.ready_count || 0);
+      const fm = W_FLOOR_META[t.floor_status || (t.free ? "available" : "occupied")] || W_FLOOR_META.occupied;
       return h("button", {
         type: "button",
-        class: "tcard" + (t.free ? "" : " occ") + (readyCnt > 0 ? " ready" : ""),
+        class: "tcard " + fm.cls + (t.free ? "" : " occ") + (readyCnt > 0 ? " ready" : ""),
         onclick: () => openTable(t)
       },
-        readyCnt > 0 ? h("span", { class: "tready" }, readyCnt + " READY") : null,
-        h("div", { class: "tl" }, "T" + t.label),
-        h("div", { class: "ts" }, t.free ? ("Free" + (t.zone ? " · " + t.zone : "")) : ((t.waiter || "Open") + " · " + t.items + " items")),
+        h("span", { class: "tbl-badge " + fm.cls }, readyCnt > 0 ? readyCnt + " READY" : fm.label),
+        h("div", { class: "tl" }, (t.is_split ? "T" : "T") + t.label),
+        h("div", { class: "ts" }, t.free
+          ? (t.floor_status === "cleaning" ? "Needs Cleaning" : ("Free" + (t.zone ? " · " + t.zone : "")))
+          : ((t.waiter || "Open") + " · " + t.items + " items" + (t.guest_count > 1 ? " · " + t.guest_count + "g" : ""))),
+        t.free && t.floor_status === "cleaning"
+          ? h("span", { class: "tbl-clean-link", onclick: ev => markTableClean(t.label, ev) }, "Mark Clean ✓")
+          : null,
         isMine ? h("span", { class: "w-mine-tag" }, "Mine") : null,
         !t.free ? h("div", { class: "tt num" }, money(t.total) + " ETB") : null
       );
@@ -248,17 +280,72 @@ async function changeQty(line, delta) {
   } catch (e) { dlg({ title: "Could not update qty", desc: e.message, cancel: false }); }
 }
 async function editNote(line) {
-  const inp = h("input", { type: "text", maxlength: 120, value: line.note || "", placeholder: "e.g. no onion, extra hot" });
-  const ok = await dlg({ title: "Note for " + dname(line), body: inp, ok: "Save Note", onOk: () => inp.value.trim() });
+  const inp = h("input", { type: "text", maxlength: 180, value: line.note || "", placeholder: "e.g. no onion, extra spicy, allergy" });
+  const chips = h("div", { class: "ops-chip-row" }, ((S && S.quick_modifiers) || W_MODS).map(m =>
+    h("button", { type: "button", class: "ops-mod-chip", onclick: () => {
+      const cur = inp.value.trim();
+      if (!cur.toLowerCase().includes(m.toLowerCase())) inp.value = cur ? cur + ", " + m : m;
+    } }, "+ " + m)
+  ));
+  const ok = await dlg({ title: "Modifiers & Note — " + dname(line), body: h("div", { class: "ops-stack" }, chips, inp), ok: "Save Note", onOk: () => inp.value.trim() });
   if (ok === null) return;
   try { CUR = await api("POST", "/orders/" + CUR.order.id + "/line", { line_id: line.id, note: ok }); renderOrder(); }
   catch (e) { dlg({ title: "Error", desc: e.message, cancel: false }); }
 }
 async function voidLine(line) {
-  const reason = await askReason({ title: "Remove " + dname(line) + "?", danger: true, ok: "Void Line", reasons: ["Customer changed mind", "Entered by mistake", "Out of stock", "Kitchen issue"] });
-  if (!reason) return;
-  try { CUR = await api("POST", "/orders/" + CUR.order.id + "/line", { line_id: line.id, void: true, reason }); renderOrder(); }
-  catch (e) { dlg({ title: "Could not void", desc: e.message, cancel: false }); }
+  const isPostPrep = CUR && CUR.prep_state && !CUR.prep_state.pre_prep && line.sent_qty > 0;
+  const sel = h("select", null, ((S && S.reason_codes) || W_REASONS).map(r => h("option", { value: r }, r)));
+  const cust = h("input", { type: "text", maxlength: 160, placeholder: "Details (required if Other)" });
+  const pin = h("input", { type: "password", inputmode: "numeric", maxlength: 6, autocomplete: "off", placeholder: "Manager/Admin PIN" });
+  const disp = h("select", null,
+    h("option", { value: "waste" }, "Waste (prep started — do NOT restock)"),
+    h("option", { value: "restock" }, "Restock (untouched / unopened)")
+  );
+  const res = await dlg({
+    title: "Void " + dname(line) + "?",
+    desc: isPostPrep ? "Post-prep item: Manager PIN & stock disposition are required." : "Pre-prep item: stock will be restocked automatically.",
+    danger: true, ok: "Void Item",
+    body: h("div", { class: "ops-stack" }, h("label", null, "Reason Code"), sel, cust, isPostPrep ? [h("label", null, "Stock Disposition"), disp, h("label", null, "Manager PIN (required)"), pin] : null),
+    valid: () => (sel.value !== "Other (specify)" || cust.value.trim().length > 0) && (!isPostPrep || /^\d{4,6}$/.test(pin.value)),
+    onOk: async () => api("POST", "/orders/" + CUR.order.id + "/void-item", {
+      line_id: line.id,
+      reason: sel.value === "Other (specify)" ? cust.value.trim() : (cust.value.trim() ? sel.value + ": " + cust.value.trim() : sel.value),
+      manager_pin: isPostPrep ? pin.value : undefined,
+      stock_disposition: isPostPrep ? disp.value : undefined,
+    }),
+  });
+  if (res) { CUR = res; renderOrder(); }
+}
+async function waiterTransferTable() {
+  const free = TABLES.filter(t => t.free && t.label !== CUR.order.table);
+  if (!free.length) return dlg({ title: "No free tables", desc: "All tables are currently occupied.", cancel: false });
+  const sel = h("select", null, free.map(t => h("option", { value: t.label }, "Table " + t.label + (t.zone ? " (" + t.zone + ")" : ""))));
+  const r = await dlg({ title: "Transfer Table " + CUR.order.table, desc: "Kitchen & Bar tickets update live.", ok: "Transfer", body: h("div", { class: "ops-stack" }, h("label", null, "Destination Table"), sel), onOk: async () => api("POST", "/orders/" + CUR.order.id + "/transfer-table", { table: sel.value }) });
+  if (r) { CUR = r; await refreshTablesQuiet(); renderOrder(); }
+}
+async function waiterRequestBill() {
+  try { CUR = await api("POST", "/orders/" + CUR.order.id + "/request-bill", {}); const b = $("#w-ord-msg"); if (b) flash(b, "Marked Bill Requested on floor plan.", true); }
+  catch (e) { dlg({ title: "Error", desc: e.message, cancel: false }); }
+}
+async function waiterCancelOrder() {
+  const isPostPrep = CUR && CUR.prep_state && !CUR.prep_state.pre_prep;
+  const sel = h("select", null, ((S && S.reason_codes) || W_REASONS).map(r => h("option", { value: r }, r)));
+  const cust = h("input", { type: "text", maxlength: 160, placeholder: "Details (required if Other)" });
+  const pin = h("input", { type: "password", inputmode: "numeric", maxlength: 6, autocomplete: "off", placeholder: "Manager/Admin PIN" });
+  const disp = h("select", null, h("option", { value: "waste" }, "Waste (do NOT restock)"), h("option", { value: "restock" }, "Restock (untouched)"));
+  const r = await dlg({
+    title: "Cancel Order #" + CUR.order.id + "?",
+    desc: isPostPrep ? "Post-prep order: Manager PIN & stock disposition are REQUIRED." : "Pre-prep order: ingredients will be restocked automatically.",
+    danger: true, ok: "Cancel Order",
+    body: h("div", { class: "ops-stack" }, h("label", null, "Reason Code"), sel, cust, isPostPrep ? [h("label", null, "Stock Disposition"), disp, h("label", null, "Manager PIN (required)"), pin] : null),
+    valid: () => (sel.value !== "Other (specify)" || cust.value.trim().length > 0) && (!isPostPrep || /^\d{4,6}$/.test(pin.value)),
+    onOk: async () => api("POST", "/orders/" + CUR.order.id + "/cancel", {
+      reason: sel.value === "Other (specify)" ? cust.value.trim() : (cust.value.trim() ? sel.value + ": " + cust.value.trim() : sel.value),
+      manager_pin: isPostPrep ? pin.value : undefined,
+      stock_disposition: isPostPrep ? disp.value : undefined,
+    }),
+  });
+  if (r) { CUR = null; await refreshTablesQuiet(); renderTables(); }
 }
 async function sendToStations() {
   try {
@@ -284,30 +371,83 @@ async function sendToStations() {
 }
 async function openPayModal() {
   if (!S.me.can_take_payment) { return dlg({ title: "Payment Restricted", desc: "Your waiter account is not permitted to take payments. Please send the customer to the cashier.", cancel: false }); }
-  let method = "cash"; const total = CUR.totals.total;
-  const tend = h("input", { type: "number", inputmode: "numeric", value: String(total), min: 0 });
+  let method = "cash", tipAmt = 0, tipMode = "0";
+  const total = Number(CUR.totals.total || 0);
+  const payable = () => Math.round((total + tipAmt) * 100) / 100;
+  const tend = h("input", { type: "number", inputmode: "decimal", value: String(total), min: 0 });
   const chg = h("div", { class: "w-change-box num" }, "Change: 0 ETB");
-  const cashWrap = h("div");
-  const calcChg = () => { const diff = (Number(tend.value) || 0) - total; chg.textContent = diff >= 0 ? ("Change: " + money(diff) + " ETB") : ("Short: " + money(-diff) + " ETB"); };
-  tend.addEventListener("input", calcChg);
-  const presets = [total, Math.ceil(total / 100) * 100, Math.ceil(total / 500) * 500, Math.ceil(total / 1000) * 1000].filter((v, i, a) => v >= total && a.indexOf(v) === i);
+  const dueLbl = h("b", { class: "num" }, money(total) + " ETB");
+  const tipLbl = h("b", { class: "ops-accent num" }, "0 ETB");
+  const tipCustom = h("input", { type: "number", inputmode: "decimal", min: 0, value: "0", class: "hidden", placeholder: "Custom tip ETB" });
+  const cashWrap = h("div", { class: "ops-stack" });
+
+  const sp1M = h("select", null, ["cash", "telebirr", "cbe_birr", "card"].map(x => h("option", { value: x, selected: x === "cash" }, W_MLABEL[x])));
+  const sp1A = h("input", { type: "number", inputmode: "decimal", min: 0, value: String(Math.round(total / 2)) });
+  const sp2M = h("select", null, ["cash", "telebirr", "cbe_birr", "card"].map(x => h("option", { value: x, selected: x === "telebirr" }, W_MLABEL[x])));
+  const sp2A = h("input", { type: "number", inputmode: "decimal", min: 0, value: String(total - Math.round(total / 2)) });
+  const splitWrap = h("div", { class: "ops-stack hidden" },
+    h("div", { class: "ops-split-row" }, sp1M, sp1A),
+    h("div", { class: "ops-split-row" }, sp2M, sp2A)
+  );
+
+  const calc = () => {
+    const due = payable();
+    tipLbl.textContent = money(tipAmt) + " ETB";
+    dueLbl.textContent = money(due) + " ETB";
+    const diff = (Number(tend.value) || 0) - due;
+    chg.textContent = diff >= 0 ? ("Change: " + money(diff) + " ETB") : ("Short: " + money(-diff) + " ETB");
+  };
+  tend.addEventListener("input", calc);
+  sp1A.addEventListener("input", () => { sp2A.value = Math.max(0, Math.round((payable() - Number(sp1A.value || 0)) * 100) / 100); });
+  tipCustom.addEventListener("input", () => { if (tipMode === "custom") { tipAmt = Math.max(0, Number(tipCustom.value || 0)); if (method === "cash") tend.value = String(payable()); calc(); } });
+
+  const tipRow = h("div", { class: "ops-tip-row" }, [["0", "No Tip"], ["5", "5%"], ["10", "10%"], ["15", "15%"], ["custom", "Custom"]].map(([k, lbl]) => {
+    const b = h("button", { type: "button", class: "ops-tip-btn" + (k === "0" ? " on" : ""), onclick: () => {
+      tipMode = k;
+      tipRow.querySelectorAll(".ops-tip-btn").forEach(x => x.classList.toggle("on", x === b));
+      tipCustom.classList.toggle("hidden", k !== "custom");
+      tipAmt = k === "custom" ? Math.max(0, Number(tipCustom.value || 0)) : Math.round((total * Number(k) / 100) * 100) / 100;
+      if (method === "cash") tend.value = String(payable());
+      calc();
+    } }, lbl);
+    return b;
+  }));
+
   const pmBox = h("div", { class: "w-pay-methods" });
   const paint = () => {
-    pmBox.replaceChildren(...[["cash", "Cash"], ["mobile", "Mobile Money"], ["card", "Card"], ["other", "Other"]].map(([k, lbl]) => h("button", { type: "button", class: "w-pm" + (method === k ? " on" : ""), onclick: () => { method = k; paint(); } }, lbl)));
+    pmBox.replaceChildren(...["cash", "telebirr", "cbe_birr", "card", "split"].map(k =>
+      h("button", { type: "button", class: "w-pm" + (method === k ? " on" : ""), onclick: () => { method = k; if (method === "cash") tend.value = String(payable()); paint(); } }, W_MLABEL[k])
+    ));
     cashWrap.classList.toggle("hidden", method !== "cash");
-    calcChg();
+    splitWrap.classList.toggle("hidden", method !== "split");
+    calc();
   };
-  cashWrap.replaceChildren(
-    h("label", null, "Cash Tendered (ETB)"), tend,
-    h("div", { class: "w-quick-cash" }, presets.map(v => h("button", { type: "button", class: "chip", onclick: () => { tend.value = String(v); calcChg(); } }, money(v)))),
-    chg
-  );
+  cashWrap.replaceChildren(h("label", null, "Cash Tendered (ETB)"), tend, chg);
   paint();
   const paid = await dlg({
-    title: "Pay Table " + CUR.order.table + " · " + money(total) + " ETB",
+    title: "Pay Table " + CUR.order.table,
     ok: "Confirm Payment",
-    body: h("div", null, pmBox, cashWrap),
-    onOk: async () => api("POST", "/orders/" + CUR.order.id + "/pay", method === "cash" ? { method, tendered: Number(tend.value) || total } : { method })
+    body: h("div", { class: "ops-stack" },
+      h("div", { class: "dlg-sum" },
+        h("div", null, h("span", null, "Bill Total"), h("b", null, money(total) + " ETB")),
+        h("div", null, h("span", null, "Tip"), tipLbl),
+        h("div", null, h("b", null, "TOTAL DUE"), dueLbl)
+      ),
+      h("label", null, "Add Tip"), tipRow, tipCustom,
+      h("label", null, "Payment Method"), pmBox, cashWrap, splitWrap
+    ),
+    valid: () => {
+      const due = payable();
+      if (method === "cash") return Number(tend.value) + 0.01 >= due;
+      if (method === "split") return Math.abs(Number(sp1A.value || 0) + Number(sp2A.value || 0) - due) <= 0.05 && Number(sp1A.value) > 0 && Number(sp2A.value) > 0;
+      return true;
+    },
+    onOk: async () => api("POST", "/orders/" + CUR.order.id + "/pay", {
+      payment_method: method, method,
+      tip_amount: tipAmt, tip_waiter_id: S.me.id,
+      tendered: method === "cash" ? Number(tend.value) : undefined,
+      payment_breakdown: method === "split" ? [{ method: sp1M.value, amount: Number(sp1A.value) }, { method: sp2M.value, amount: Number(sp2A.value) }] : undefined,
+    }),
   });
   if (paid && paid.receipt_text) {
     MENU = await api("GET", "/menu");
@@ -396,7 +536,12 @@ function renderOrder() {
         ),
         h("div", { style: "display:flex;flex-direction:column;gap:8px;margin-top:12px" },
           h("button", { class: "btn lg block", id: "w-send-btn", disabled: unsent <= 0, onclick: sendToStations }, unsent > 0 ? ("Send to Kitchen & Bar (" + unsent + ")") : "Sent to Kitchen & Bar"),
-          h("button", { class: "btn ok lg block", id: "w-pay-btn", disabled: !activeLines.length || !S.me.can_take_payment, onclick: openPayModal }, S.me.can_take_payment ? ("Take Payment · " + money(CUR.totals.total) + " ETB") : "Payment at Cashier Only")
+          h("button", { class: "btn ok lg block", id: "w-pay-btn", disabled: !activeLines.length || !S.me.can_take_payment, onclick: openPayModal }, S.me.can_take_payment ? ("Take Payment · " + money(CUR.totals.total) + " ETB") : "Payment at Cashier Only"),
+          h("div", { class: "row", style: "flex-wrap:wrap;gap:6px;margin-top:4px" },
+            h("button", { type: "button", class: "btn sec sm", onclick: waiterRequestBill }, "Request Bill"),
+            h("button", { type: "button", class: "btn grey sm", onclick: waiterTransferTable }, "Transfer Table"),
+            h("button", { type: "button", class: "btn red sm", onclick: waiterCancelOrder }, "Cancel")
+          )
         )
       )
     )

@@ -4,9 +4,10 @@ const QRCode = require("qrcode");
 const C = require("../lib/core.js");
 const K = require("../lib/kitchen.js");
 const INV = require("../lib/inventory.js");
+const OPS = require("../lib/operations.js");
 const { q, pool, json, send, bad, readJSON, cleanText, cleanInt, cleanPct, asId, log } = C;
 
-const METHODS = ["cash", "mobile money", "card", "other"];
+const METHODS = ["cash", "telebirr", "cbe_birr", "card", "split", "mobile money", "other"];
 const r0 = Math.round;
 function calc(lines, s) {
   const subtotal = lines.filter(l => !l.voided).reduce((a, l) => a + l.unit_price * l.qty, 0);
@@ -63,26 +64,71 @@ async function loadOrder(id, c) {
   if (!o) throw bad("Order not found", 404);
   const lines = (await db.query("SELECT * FROM order_lines WHERE order_id=$1 ORDER BY id", [id])).rows;
   const s = await C.getSettings(c);
+  const discAmt = Number(o.discount_amount || o.discount || 0);
+  const tipAmt = Number(o.tip_amount || 0);
   const t = o.status === "paid"
-    ? { subtotal: o.subtotal, service: o.service, vat: o.vat, total: o.total, service_pct: Number(o.service_pct), vat_pct: Number(o.vat_pct) }
-    : calc(lines, s);
+    ? {
+        subtotal: Number(o.subtotal || 0),
+        discount: discAmt,
+        discount_amount: discAmt,
+        discount_type: o.discount_type || "fixed",
+        discount_pct: Number(o.discount_pct || 0),
+        service: Number(o.service || 0),
+        service_charge: Number(o.service_charge || o.service || 0),
+        vat: Number(o.vat || 0),
+        tax_amount: Number(o.tax_amount || o.vat || 0),
+        total: Number(o.total || 0),
+        tip_amount: tipAmt,
+        grand_total_with_tip: Math.round((Number(o.total || 0) + tipAmt) * 100) / 100,
+        service_pct: Number(o.service_pct || 0),
+        vat_pct: Number(o.vat_pct || 0),
+      }
+    : OPS.calcTotals(lines, s, o);
   return { order: o, lines, totals: t, cafe: { name: s.cafe_name, address: s.address, phone: s.phone, footer: s.bill_footer, currency: s.currency, logo: logoUrl(s) } };
 }
 const orderOutBase = d => ({
   order: {
     id: d.order.id, table: d.order.table_label, status: d.order.status,
+    guest_count: Number(d.order.guest_count || 1),
     waiter_id: d.order.waiter_id, waiter_name: d.order.waiter_name,
     opened_by: d.order.opened_by, opened_at: d.order.opened_at,
-    receipt_no: d.order.receipt_no, method: d.order.method,
+    receipt_no: d.order.receipt_no,
+    method: d.order.method,
+    payment_method: d.order.payment_method || d.order.method || "",
+    payment_breakdown: d.order.payment_breakdown || null,
     tendered: d.order.tendered, change_given: d.order.change_given,
     paid_at: d.order.paid_at, paid_by: d.order.paid_by,
     collected_by_role: d.order.payment_taken_by_role || "cashier",
+    discount_type: d.order.discount_type || "fixed",
+    discount_pct: Number(d.order.discount_pct || 0),
+    discount_amount: Number(d.order.discount_amount || d.order.discount || 0),
+    discount_reason: d.order.discount_reason || "",
+    discount_approved_by: d.order.discount_approved_by || "",
+    tip_amount: Number(d.order.tip_amount || 0),
+    tip_waiter_id: d.order.tip_waiter_id || null,
+    tip_waiter_name: d.order.tip_waiter_name || "",
+    shift_id: d.order.shift_id || null,
+    cancel_reason: d.order.cancel_reason || "",
+    cancelled_by: d.order.cancelled_by || d.order.canceled_by || "",
+    cancelled_at: d.order.cancelled_at || d.order.canceled_at || null,
+    stock_disposition: d.order.stock_disposition || "none",
+    refund_amount: Number(d.order.refund_amount || 0),
+    refund_reason: d.order.refund_reason || "",
+    refunded_by: d.order.refunded_by || "",
+    refunded_at: d.order.refunded_at || null,
+    parent_order_id: d.order.parent_order_id || null,
+    split_label: d.order.split_label || "",
   },
   lines: d.lines.map(l => ({
     sent_qty: l.sent_qty, id: l.id, item_id: l.item_id,
     name_om: l.name_om, name_am: l.name_am, name_en: l.name_en,
     unit_price: l.unit_price, qty: l.qty, note: l.note,
-    voided: l.voided, void_reason: l.void_reason, line_total: l.unit_price * l.qty,
+    modifiers: Array.isArray(l.modifiers) ? l.modifiers : [],
+    voided: l.voided, void_reason: l.void_reason, voided_by: l.voided_by || "",
+    stock_disposition: l.stock_disposition || "none",
+    comped: Boolean(l.comped), comp_reason: l.comp_reason || "",
+    approved_by: l.approved_by || "",
+    line_total: l.unit_price * l.qty,
   })),
   totals: d.totals,
   cafe: d.cafe,
@@ -90,13 +136,19 @@ const orderOutBase = d => ({
 
 async function orderOutK(d) {
   const o = orderOutBase(d);
-  const kl = (await q(K.LINES_SQL, [d.order.id])).rows, km = new Map(kl.map(x => [x.id, x.station]));
+  const [kl, tickets, prepState] = await Promise.all([
+    q(K.LINES_SQL, [d.order.id]).then(r => r.rows),
+    q("SELECT id,batch_no,station,status,waiter_id,waiter_name,sent_at,updated_at,preparing_at,ready_at,served_at,waiter_ack_at,picked_up_at,(status='ready' AND waiter_ack_at IS NULL AND ready_at < now() - interval '3 minutes') AS overdue_ready FROM kitchen_tickets WHERE order_id=$1 ORDER BY batch_no", [d.order.id]).then(r => r.rows),
+    OPS.getOrderPrepState(null, d.order.id),
+  ]);
+  const km = new Map(kl.map(x => [x.id, x.station]));
   o.lines.forEach(l => { l.station = km.get(l.id) || "kitchen"; l.kitchen = true; });
   o.kitchen = {
-    tickets: (await q("SELECT id,batch_no,station,status,waiter_id,waiter_name,sent_at,updated_at,preparing_at,ready_at,served_at,waiter_ack_at,picked_up_at,(status='ready' AND waiter_ack_at IS NULL AND ready_at < now() - interval '3 minutes') AS overdue_ready FROM kitchen_tickets WHERE order_id=$1 ORDER BY batch_no", [d.order.id])).rows,
+    tickets,
     unsent: o.lines.filter(l => !l.voided && l.kitchen && l.qty > l.sent_qty).reduce((a, l) => a + l.qty - l.sent_qty, 0),
   };
   o.kitchen.timing = require("../lib/kitchen-report.js").orderTiming(o.kitchen.tickets, Date.now());
+  o.prep_state = { pre_prep: prepState.pre_prep, started_statuses: prepState.started_statuses };
   return o;
 }
 
@@ -108,22 +160,40 @@ function buildReceiptText(d) {
     d.cafe.phone ? "Tel: " + d.cafe.phone : null,
     "--------------------------------",
     `Bill #${o.id}${o.receipt_no ? "  Receipt #" + o.receipt_no : ""}`,
-    `Table: ${o.table_label}${o.waiter_name ? "  Waiter: " + o.waiter_name : ""}`,
+    `Table: ${o.table_label}${Number(o.guest_count) > 1 ? "  Guests: " + o.guest_count : ""}${o.waiter_name ? "  Waiter: " + o.waiter_name : ""}`,
     o.paid_at ? "Paid: " + new Date(o.paid_at).toLocaleString("en-GB", { timeZone: C.TZ }) : "Status: " + o.status.toUpperCase(),
     "--------------------------------",
   ].filter(Boolean);
   for (const l of d.lines.filter(x => !x.voided)) {
-    lines.push(`${l.qty}x ${l.name_en || l.name_om}  ${l.unit_price * l.qty} ${cur}`);
+    const tag = l.comped ? " [COMP]" : "";
+    lines.push(`${l.qty}x ${l.name_en || l.name_om}${tag}  ${l.comped ? 0 : l.unit_price * l.qty} ${cur}`);
     if (l.note) lines.push("   Note: " + l.note);
   }
   lines.push("--------------------------------");
   lines.push(`Subtotal: ${t.subtotal} ${cur}`);
+  if (Number(t.discount_amount || t.discount || 0) > 0) {
+    lines.push(`Discount${o.discount_reason ? " (" + o.discount_reason + ")" : ""}: -${t.discount_amount || t.discount} ${cur}`);
+  }
   if (t.service > 0) lines.push(`Service (${t.service_pct}%): ${t.service} ${cur}`);
   if (t.vat > 0) lines.push(`VAT (${t.vat_pct}%): ${t.vat} ${cur}`);
-  lines.push(`TOTAL: ${t.total} ${cur}`);
+  lines.push(`BILL TOTAL: ${t.total} ${cur}`);
+  if (Number(t.tip_amount || o.tip_amount || 0) > 0) {
+    const tip = Number(t.tip_amount || o.tip_amount || 0);
+    lines.push(`Tip${o.tip_waiter_name ? " (" + o.tip_waiter_name + ")" : ""}: ${tip} ${cur}`);
+    lines.push(`TOTAL PAID: ${Math.round((t.total + tip) * 100) / 100} ${cur}`);
+  }
   if (o.status === "paid") {
-    lines.push(`Paid via: ${o.method}${o.paid_by ? " (" + o.paid_by + ")" : ""}`);
+    const pm = o.payment_method || o.method;
+    if (pm === "split" && Array.isArray(o.payment_breakdown)) {
+      lines.push("Paid via: Split Payment");
+      for (const p of o.payment_breakdown) lines.push(`  - ${OPS.METHOD_LABELS[p.method] || p.method}: ${p.amount} ${cur}`);
+    } else {
+      lines.push(`Paid via: ${OPS.METHOD_LABELS[pm] || pm}${o.paid_by ? " (" + o.paid_by + ")" : ""}`);
+    }
     if (o.tendered != null) lines.push(`Tendered: ${o.tendered} ${cur}  Change: ${o.change_given || 0} ${cur}`);
+  }
+  if (Number(o.refund_amount || 0) > 0) {
+    lines.push(`REFUNDED: -${o.refund_amount} ${cur}${o.refund_reason ? " (" + o.refund_reason + ")" : ""}`);
   }
   if (d.cafe.footer) lines.push("", d.cafe.footer);
   return lines.join("\n");
@@ -132,7 +202,9 @@ function buildReceiptText(d) {
 async function addOrderLine(orderId, cur, b, actorRole, actorName) {
   const itemId = asId(b.item_id);
   const qty = cleanInt(b.qty == null ? 1 : b.qty, "Quantity", 1, 99);
-  const note = cleanText(b.note, "Note", 120, false);
+  const mods = Array.isArray(b.modifiers) ? b.modifiers.map(x => cleanText(String(x || ""), "Modifier", 40, false)).filter(Boolean).slice(0, 8) : [];
+  const rawNote = cleanText(b.note, "Note", 120, false);
+  const note = cleanText([mods.join(", "), rawNote].filter(Boolean).join(mods.length && rawNote ? " — " : ""), "Note", 180, false);
   const it = (await q("SELECT i.*, s.name_en AS sec_en FROM items i JOIN sections s ON s.id=i.section_id WHERE i.id=$1", [itemId])).rows[0];
   if (!it) throw bad("Dish not found", 404);
   const existingUnsent = cur.lines.filter(l => !l.voided && l.item_id === itemId).reduce((a, l) => a + Math.max(0, l.qty - l.sent_qty), 0);
@@ -145,8 +217,8 @@ async function addOrderLine(orderId, cur, b, actorRole, actorName) {
     await C.audit(null, actorRole, actorName, "add_qty", orderId, { item: it.name_en || it.name_om, qty, new_qty: nq });
   } else {
     await q(
-      "INSERT INTO order_lines(order_id,item_id,name_om,name_am,name_en,section_id,section_en,unit_price,qty,note,created_by,station) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)",
-      [orderId, itemId, it.name_om, it.name_am, it.name_en, it.section_id, it.sec_en, it.price, qty, note, actorName, it.station || "kitchen"]
+      "INSERT INTO order_lines(order_id,item_id,name_om,name_am,name_en,section_id,section_en,unit_price,qty,note,created_by,station,modifiers) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)",
+      [orderId, itemId, it.name_om, it.name_am, it.name_en, it.section_id, it.sec_en, it.price, qty, note, actorName, it.station || "kitchen", JSON.stringify(mods)]
     );
     await C.audit(null, actorRole, actorName, "add_line", orderId, { item: it.name_en || it.name_om, qty, price: it.price, note });
   }
@@ -157,22 +229,13 @@ async function editOrVoidLine(orderId, cur, b, actorRole, actorName) {
   const l = cur.lines.find(x => x.id === lid);
   if (!l || l.voided) throw bad("Line not found", 404);
   if (b.void === true) {
-    const reason = cleanText(b.reason, "Reason", 120, true);
-    let invResult = { action: "none" };
-    const c = await pool.connect();
-    try {
-      await c.query("BEGIN");
-      const lockedLine = (await c.query("SELECT * FROM order_lines WHERE id=$1 FOR UPDATE", [lid])).rows[0];
-      if (!lockedLine || lockedLine.voided) throw bad("Line not found", 404);
-      /* Inspect ticket status BEFORE marking kitchen_items voided so void_return vs waste is exact */
-      invResult = await INV.handleLineVoid(c, lockedLine, reason, actorRole, actorName);
-      await c.query("UPDATE order_lines SET voided=true, void_reason=$2, voided_by=$3, voided_at=now() WHERE id=$1", [lid, reason, actorName]);
-      await c.query("UPDATE kitchen_items SET voided=true WHERE line_id=$1", [lid]);
-      await C.audit(c, actorRole, actorName, "void_line", orderId, { item: lockedLine.name_en || lockedLine.name_om, qty: lockedLine.qty, amount: lockedLine.qty * lockedLine.unit_price, reason, inventory: invResult });
-      await c.query("COMMIT");
-    } catch (e) { await c.query("ROLLBACK").catch(() => {}); throw e; } finally { c.release(); }
-    if (invResult && invResult.returned && invResult.returned.length) await C.bumpVersion("menu_v");
-    return invResult;
+    return await OPS.voidLine(orderId, lid, {
+      reason: b.reason,
+      actorRole,
+      actorName,
+      manager_pin: b.manager_pin,
+      stock_disposition: b.stock_disposition,
+    });
   }
   if ("qty" in b) {
     const nq = cleanInt(b.qty, "Quantity", 1, 99);
@@ -195,8 +258,9 @@ async function editOrVoidLine(orderId, cur, b, actorRole, actorName) {
   return { action: "edit" };
 }
 
-async function payOrder(orderId, method, tenderedInput, actorRole, actorName, paidByLabel, takenByRole, authBy) {
-  if (!METHODS.includes(method)) throw bad("Choose a payment method");
+async function payOrder(orderId, methodRaw, tenderedInput, actorRole, actorName, paidByLabel, takenByRole, authBy, extra = {}) {
+  const method = OPS.normalizeMethod(methodRaw);
+  if (!METHODS.includes(method)) throw bad("Choose a valid payment method");
   const c = await pool.connect();
   try {
     await c.query("BEGIN");
@@ -205,19 +269,95 @@ async function payOrder(orderId, method, tenderedInput, actorRole, actorName, pa
     if (d.order.status !== "open") throw bad("This bill is already " + d.order.status, 409);
     const active = d.lines.filter(l => !l.voided);
     if (!active.length) throw bad("There are no items on this bill");
-    const t = calc(d.lines, await C.getSettings(c));
-    let tendered = null, change = null;
-    if (method === "cash") {
-      tendered = tenderedInput == null || tenderedInput === "" ? t.total : cleanInt(tenderedInput, "Amount tendered", 0, 100000000);
-      if (tendered < t.total) throw bad("Amount tendered is less than the total (" + t.total + ")");
-      change = tendered - t.total;
+    const settings = await C.getSettings(c);
+    const t = OPS.calcTotals(d.lines, settings, d.order);
+
+    // Tip calculation (excluded from revenue/COGS/tax; tracked per waiter)
+    let tipAmount = 0;
+    if (extra.tip_amount != null && extra.tip_amount !== "") {
+      tipAmount = Math.round(C.cleanDecimal(extra.tip_amount, "Tip amount", 0, 10000000, true) * 100) / 100;
+    } else if (extra.tip_pct != null && extra.tip_pct !== "") {
+      const tp = C.cleanDecimal(extra.tip_pct, "Tip %", 0, 100, true);
+      tipAmount = Math.round((t.total * tp / 100) * 100) / 100;
     }
+    let tipWaiterId = d.order.waiter_id || null;
+    let tipWaiterName = d.order.waiter_name || "";
+    if (extra.tip_waiter_id != null && extra.tip_waiter_id !== "") {
+      tipWaiterId = asId(extra.tip_waiter_id);
+      const wr = (await c.query("SELECT id, name FROM waiters WHERE id=$1", [tipWaiterId])).rows[0];
+      if (wr) tipWaiterName = wr.name;
+    }
+    const payable = Math.round((t.total + tipAmount) * 100) / 100;
+
+    // Multi-tender split payment validation
+    let breakdown = null;
+    let tendered = null, change = null;
+    if (method === "split") {
+      const parts = Array.isArray(extra.payment_breakdown) ? extra.payment_breakdown : [];
+      if (parts.length < 2) throw bad("Split payment requires at least 2 payment methods");
+      let sum = 0;
+      breakdown = parts.map(p => {
+        const pm = OPS.normalizeMethod(p.method);
+        if (!OPS.SINGLE_PAYMENT_METHODS.includes(pm)) throw bad("Invalid split payment method: " + p.method);
+        const amt = Math.round(C.cleanDecimal(p.amount, "Split amount", 0.01, 100000000, false) * 100) / 100;
+        sum = Math.round((sum + amt) * 100) / 100;
+        return { method: pm, amount: amt };
+      });
+      if (Math.abs(sum - payable) > 0.05) {
+        throw bad(`Split payments (${sum}) must equal total payable including tip (${payable})`);
+      }
+    } else if (method === "cash") {
+      tendered = tenderedInput == null || tenderedInput === "" ? Math.round(payable) : C.cleanDecimal(tenderedInput, "Amount tendered", 0, 100000000, true);
+      if (tendered + 0.01 < payable) throw bad("Amount tendered is less than the total due (" + payable + ")");
+      change = Math.round((tendered - payable) * 100) / 100;
+    }
+
+    // Attach currently open shift (if any)
+    const openSh = await OPS.getOpenShift(c);
+    const shiftId = openSh ? openSh.id : null;
+
     const rn = (await c.query("SELECT coalesce(max(receipt_no),0)+1 AS n FROM orders")).rows[0].n;
     await c.query(
-      "UPDATE orders SET status='paid', receipt_no=$2, subtotal=$3, service_pct=$4, vat_pct=$5, service=$6, vat=$7, total=$8, method=$9, tendered=$10, change_given=$11, paid_at=now(), paid_by=$12, payment_taken_by_role=$13, payment_authorized_by=$14 WHERE id=$1",
-      [orderId, rn, t.subtotal, t.service_pct, t.vat_pct, t.service, t.vat, t.total, method, tendered, change, paidByLabel, takenByRole, authBy || ""]
+      `UPDATE orders SET status='paid', receipt_no=$2, subtotal=$3, discount=$4::int, discount_amount=$4::numeric,
+        service_pct=$5::numeric, vat_pct=$6::numeric, service=$7::int, service_charge=$7::numeric, vat=$8::int, tax_amount=$8::numeric, total=$9::int,
+        tip_amount=$10::numeric, tip_waiter_id=$11, tip_waiter_name=$12,
+        method=$13::text, payment_method=$13::text, payment_breakdown=$14,
+        tendered=$15, change_given=$16, paid_at=now(), paid_by=$17,
+        payment_taken_by_role=$18, payment_authorized_by=$19, shift_id=$20
+       WHERE id=$1`,
+      [
+        orderId, rn, t.subtotal, t.discount,
+        t.service_pct, t.vat_pct, t.service, t.vat, t.total,
+        tipAmount, tipWaiterId, tipWaiterName,
+        method, breakdown ? JSON.stringify(breakdown) : null,
+        tendered != null ? Math.round(tendered) : null, change != null ? Math.round(change) : null,
+        paidByLabel, takenByRole, authBy || "", shiftId,
+      ]
     );
-    await C.audit(c, actorRole, actorName, "pay", orderId, { receipt_no: rn, total: t.total, method, tendered, change, collected_by: paidByLabel, role: takenByRole, entered_by: d.order.opened_by });
+    // Mark table as needing cleaning (unless caller explicitly wants immediate clean)
+    const nextFloor = extra.mark_clean === true ? "available" : "cleaning";
+    await c.query(
+      "UPDATE tables SET floor_status=$2, guest_count=CASE WHEN $2='available' THEN 0 ELSE guest_count END, updated_at=now() WHERE label=$1",
+      [d.order.table_label, nextFloor]
+    );
+
+    await OPS.logOp(c, {
+      order_id: orderId, action: "paid", actor_role: actorRole, actor_name: actorName,
+      approved_by: authBy || "", amount_delta: t.total,
+      details: { receipt_no: rn, method, total: t.total, tip_amount: tipAmount, payment_breakdown: breakdown, shift_id: shiftId },
+    });
+    if (tipAmount > 0) {
+      await OPS.logOp(c, {
+        order_id: orderId, action: "tip_added", actor_role: actorRole, actor_name: actorName,
+        amount_delta: tipAmount, details: { waiter_id: tipWaiterId, waiter_name: tipWaiterName, method },
+      });
+    }
+    if (openSh) {
+      const sum = await OPS.computeShiftSummary(c, openSh);
+      await c.query("UPDATE pos_shifts SET expected_cash=$2, total_sales=$3, total_tips=$4, bills_count=$5 WHERE id=$1",
+        [openSh.id, sum.expected_cash, sum.total_sales, sum.total_tips, sum.bills_count]);
+    }
+    await C.audit(c, actorRole, actorName, "pay", orderId, { receipt_no: rn, total: t.total, tip: tipAmount, method, tendered, change, collected_by: paidByLabel, role: takenByRole, entered_by: d.order.opened_by });
     await c.query("COMMIT");
     return rn;
   } catch (e) { try { await c.query("ROLLBACK"); } catch {} throw e; } finally { c.release(); }
@@ -225,24 +365,53 @@ async function payOrder(orderId, method, tenderedInput, actorRole, actorName, pa
 
 async function buildTablesState(S) {
   const [openRes, TRes, readyRes] = await Promise.all([
-    q("SELECT o.id,o.table_label,o.waiter_id,o.waiter_name,o.opened_at,(SELECT coalesce(sum(unit_price*qty),0) FROM order_lines WHERE order_id=o.id AND NOT voided)::int AS sub,(SELECT count(*) FROM order_lines WHERE order_id=o.id AND NOT voided)::int AS n FROM orders o WHERE status='open'"),
-    q("SELECT label,seats,zone,active FROM tables ORDER BY sort,id"),
-    q("SELECT order_id, count(*) FILTER (WHERE status='ready')::int AS ready_count, count(*) FILTER (WHERE status='ready' AND waiter_ack_at IS NULL)::int AS unack_ready_count FROM kitchen_tickets WHERE status IN ('new','preparing','ready') GROUP BY order_id"),
+    q(`SELECT o.id,o.table_label,o.waiter_id,o.waiter_name,o.opened_at,o.guest_count,o.discount_amount,o.discount,o.discount_type,o.discount_pct,o.parent_order_id,o.split_label,
+       (SELECT coalesce(sum(unit_price*qty) FILTER (WHERE NOT voided AND NOT comped),0) FROM order_lines WHERE order_id=o.id)::int AS sub,
+       (SELECT count(*) FROM order_lines WHERE order_id=o.id AND NOT voided)::int AS n
+       FROM orders o WHERE status='open'`),
+    q("SELECT label,seats,zone,active,floor_status,guest_count,status_note FROM tables ORDER BY sort,id"),
+    q(`SELECT order_id,
+       count(*) FILTER (WHERE status='new')::int AS new_count,
+       count(*) FILTER (WHERE status='preparing')::int AS prep_count,
+       count(*) FILTER (WHERE status='ready')::int AS ready_count,
+       count(*) FILTER (WHERE status='ready' AND waiter_ack_at IS NULL)::int AS unack_ready_count
+       FROM kitchen_tickets WHERE status IN ('new','preparing','ready') GROUP BY order_id`),
   ]);
   const readyMap = new Map(readyRes.rows.map(r => [r.order_id, r]));
   const byT = new Map(openRes.rows.map(o => [o.table_label, o]));
   const T = TRes.rows, known = new Set(T.map(x => x.label));
-  openRes.rows.forEach(o => { if (!known.has(o.table_label)) T.push({ label: o.table_label, seats: null, zone: "", active: false }); });
+  openRes.rows.forEach(o => { if (!known.has(o.table_label)) T.push({ label: o.table_label, seats: null, zone: o.parent_order_id ? "Split" : "", active: false, floor_status: "occupied", guest_count: o.guest_count || 1, status_note: "" }); });
   return T.filter(t => t.active || byT.has(t.label)).map(t => {
-    const o = byT.get(t.label), base = { label: t.label, seats: t.seats, zone: t.zone, inactive: !t.active };
-    if (!o) return Object.assign(base, { free: true, ready_count: 0, unack_ready_count: 0 });
-    const svc = r0(o.sub * S.service_pct / 100);
-    const total = o.sub + svc + r0((o.sub + svc) * S.vat_pct / 100);
-    const rm = readyMap.get(o.id) || { ready_count: 0, unack_ready_count: 0 };
+    const o = byT.get(t.label);
+    const dbStatus = t.floor_status || "available";
+    const base = { label: t.label, seats: t.seats, zone: t.zone, inactive: !t.active, status_note: t.status_note || "" };
+    if (!o) {
+      return Object.assign(base, {
+        free: true, ready_count: 0, unack_ready_count: 0, kds_new_count: 0, kds_prep_count: 0,
+        floor_status: dbStatus === "cleaning" ? "cleaning" : "available",
+        guest_count: 0,
+      });
+    }
+    const disc = o.discount_type === "comp" ? o.sub : (o.discount_type === "percent" ? r0(o.sub * Number(o.discount_pct || 0) / 100) : Math.min(o.sub, r0(Number(o.discount_amount || o.discount || 0))));
+    const baseTax = Math.max(0, o.sub - disc);
+    const svc = r0(baseTax * S.service_pct / 100);
+    const total = baseTax + svc + r0((baseTax + svc) * S.vat_pct / 100);
+    const rm = readyMap.get(o.id) || { new_count: 0, prep_count: 0, ready_count: 0, unack_ready_count: 0 };
+    let liveStatus = "occupied";
+    if (dbStatus === "bill_requested") liveStatus = "bill_requested";
+    else if (rm.ready_count > 0) liveStatus = "ready";
+    else if (rm.prep_count > 0 || rm.new_count > 0) liveStatus = "in_kitchen";
     return Object.assign(base, {
       free: false, order_id: o.id, total, items: o.n,
       waiter_id: o.waiter_id, waiter: o.waiter_name, opened_at: o.opened_at,
+      guest_count: Number(o.guest_count || 1),
+      discount_amount: disc,
+      floor_status: liveStatus,
+      kds_new_count: rm.new_count, kds_prep_count: rm.prep_count,
       ready_count: rm.ready_count, unack_ready_count: rm.unack_ready_count,
+      parent_order_id: o.parent_order_id || null,
+      split_label: o.split_label || "",
+      is_split: !!o.parent_order_id,
     });
   });
 }
@@ -258,10 +427,53 @@ async function useMgrToken(t, orderId, cashier) {
   if (!r.rowCount) throw bad("This manager authorisation was already used", 403);
 }
 
+
+/* ---------- shared shift endpoints helper ---------- */
+async function handleShiftRoutes(req, res, parts, sess) {
+  const m = req.method, who = sess.name || sess.role;
+  // parts starts right after "shifts"
+  if (!parts[0] && m === "GET") {
+    const open = await OPS.getOpenShift();
+    const current = open ? await OPS.computeShiftSummary(null, open) : null;
+    const recent = (await q("SELECT * FROM pos_shifts ORDER BY opened_at DESC LIMIT 30")).rows;
+    return json(res, 200, { open_shift: current, shifts: recent });
+  }
+  if (parts[0] === "current" && m === "GET") {
+    const open = await OPS.getOpenShift();
+    return json(res, 200, { open_shift: open ? await OPS.computeShiftSummary(null, open) : null });
+  }
+  if (parts[0] === "open" && m === "POST") {
+    const b = await readJSON(req);
+    const sh = await OPS.openShift({ cashier_id: sess.id || null, cashier_name: who, opening_cash: b.opening_cash });
+    return json(res, 201, { shift: sh, summary: await OPS.computeShiftSummary(null, sh) });
+  }
+  if (parts[0]) {
+    const sid = asId(parts[0]), sub = parts[1];
+    if (sub === "zreport" && m === "GET") {
+      const sh = (await q("SELECT * FROM pos_shifts WHERE id=$1", [sid])).rows[0];
+      if (!sh) throw bad("Shift not found", 404);
+      const sum = await OPS.computeShiftSummary(null, sh);
+      return json(res, 200, { shift: sh, zreport: Object.assign({}, sum, { notes: sh.notes, closed_by: sh.closed_by }) });
+    }
+    if (sub === "movement" && m === "POST") {
+      const b = await readJSON(req);
+      return json(res, 201, await OPS.addCashMovement(sid, { type: b.type, amount: b.amount, reason: b.reason, actor_name: who, actor_role: sess.role }));
+    }
+    if (sub === "close" && m === "POST") {
+      const b = await readJSON(req);
+      return json(res, 200, await OPS.closeShift(sid, { counted_cash: b.counted_cash, notes: b.notes, closed_by: who, actor_role: sess.role }));
+    }
+  }
+  return json(res, 404, { error: "Not found" });
+}
+
 /* ---------- cashier ---------- */
 async function cashierApi(req, res, parts, sess) {
   const m = req.method, S = await C.getSettings(), who = sess.name;
   const A = (a, oid, d) => C.audit(null, "cashier", who, a, oid, d);
+  if (parts[0] === "shifts") return await handleShiftRoutes(req, res, parts.slice(1), sess);
+  if (parts[0] === "sop" && m === "GET") return json(res, 200, { sop: OPS.SOP_GUIDE, reason_codes: OPS.REASON_CODES, quick_modifiers: OPS.QUICK_MODIFIERS });
+  if (parts[0] === "tables" && parts[1] && parts[2] === "status" && m === "POST") { const b = await readJSON(req); return json(res, 200, await OPS.setTableFloorStatus(decodeURIComponent(parts[1]), String(b.status || ""), "cashier", who, b.note, b.guest_count)); }
   if (parts[0] === "shift" && m === "GET") {
     const r = (await q("SELECT count(*)::int bills, coalesce(sum(total),0)::int total, coalesce(sum(total) FILTER (WHERE method='cash'),0)::int cash, min(paid_at) first_at FROM orders WHERE status='paid' AND paid_by=$1 AND (paid_at AT TIME ZONE 'Africa/Addis_Ababa')::date=(now() AT TIME ZONE 'Africa/Addis_Ababa')::date", [who])).rows[0];
     const o = (await q("SELECT count(*)::int n FROM orders WHERE status='open'")).rows[0].n, v = (await q("SELECT count(*)::int n FROM order_lines WHERE voided AND voided_by=$1 AND (voided_at AT TIME ZONE 'Africa/Addis_Ababa')::date=(now() AT TIME ZONE 'Africa/Addis_Ababa')::date", [who])).rows[0].n;
@@ -273,7 +485,9 @@ async function cashierApi(req, res, parts, sess) {
       q("SELECT id,name,zone,can_take_payment FROM waiters WHERE active ORDER BY id").then(r => r.rows),
       K.overdueReadyTickets(),
     ]);
-    return json(res, 200, { me: { name: who }, csrf: sess.csrf, settings: publicSettings(S), service_pct: S.service_pct, vat_pct: S.vat_pct, payment_mode: S.payment_mode === "manager" ? "manager" : "cashier", tables, waiters, methods: METHODS, overdue_ready: overdueReady });
+    const openSh = await OPS.getOpenShift();
+    const openShiftSum = openSh ? await OPS.computeShiftSummary(null, openSh) : null;
+    return json(res, 200, { me: { name: who }, csrf: sess.csrf, settings: publicSettings(S), service_pct: S.service_pct, vat_pct: S.vat_pct, payment_mode: S.payment_mode === "manager" ? "manager" : "cashier", tables, waiters, methods: METHODS, method_labels: OPS.METHOD_LABELS, reason_codes: OPS.REASON_CODES, quick_modifiers: OPS.QUICK_MODIFIERS, open_shift: openShiftSum, overdue_ready: overdueReady });
   }
   if (parts[0] === "menu" && m === "GET") {
     const d = await menuData(false, false);
@@ -300,8 +514,11 @@ async function cashierApi(req, res, parts, sess) {
     let wid = null, wname = "";
     if (b.waiter_id != null && b.waiter_id !== "") { wid = asId(b.waiter_id); const w = await q("SELECT name FROM waiters WHERE id=$1 AND active", [wid]); if (!w.rowCount) throw bad("Waiter not found"); wname = w.rows[0].name; }
     try {
-      const r = await q("INSERT INTO orders(table_label,waiter_id,waiter_name,opened_by,cashier_id) VALUES ($1,$2,$3,$4,$5) RETURNING id", [table, wid, wname, who, sess.id]);
-      await A("open_table", r.rows[0].id, { table, waiter: wname });
+      const gc = b.guest_count != null ? cleanInt(b.guest_count, "Guest count", 1, 99) : 1;
+      const r = await q("INSERT INTO orders(table_label,waiter_id,waiter_name,opened_by,cashier_id,guest_count) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id", [table, wid, wname, who, sess.id, gc]);
+      await q("UPDATE tables SET floor_status='occupied', guest_count=$2, updated_at=now() WHERE label=$1", [table, gc]);
+      await OPS.logOp(null, { order_id: r.rows[0].id, action: "created", actor_role: "cashier", actor_name: who, details: { table, waiter: wname, guest_count: gc } });
+      await A("open_table", r.rows[0].id, { table, waiter: wname, guest_count: gc });
       return json(res, 201, { id: r.rows[0].id });
     } catch (e) {
       if (e.code === "23505") { const ex = await q("SELECT id FROM orders WHERE table_label=$1 AND status='open'", [table]); return json(res, 409, { error: "Table already open", id: ex.rows[0] && ex.rows[0].id }); }
@@ -314,6 +531,11 @@ async function cashierApi(req, res, parts, sess) {
     if (act === "receipt" && m === "GET") { const d = await loadOrder(id); return json(res, 200, Object.assign(orderOutBase(d), { receipt_text: buildReceiptText(d) })); }
     const cur = await loadOrder(id);
     if (m !== "POST") return json(res, 405, { error: "Method not allowed" });
+    if (act === "refund" && m === "POST") {
+      const b = await readJSON(req);
+      const r = await OPS.refundOrder(id, { reason: b.reason, refund_amount: b.refund_amount, restock: b.restock === true, manager_pin: b.manager_pin, actorRole: "cashier", actorName: who });
+      return json(res, 200, Object.assign(r, await orderOutK(await loadOrder(id))));
+    }
     if (cur.order.status !== "open") throw bad("This bill is already " + cur.order.status, 409);
     const b = await readJSON(req);
     if (act === "lines") { await addOrderLine(id, cur, b, "cashier", who); return json(res, 200, await orderOutK(await loadOrder(id))); }
@@ -327,6 +549,32 @@ async function cashierApi(req, res, parts, sess) {
       const invResult = await editOrVoidLine(id, cur, b, "cashier", who);
       return json(res, 200, Object.assign({ inventory: invResult }, await orderOutK(await loadOrder(id))));
     }
+    if (act === "void-item") {
+      const lid = asId(b.line_id);
+      const invResult = await OPS.voidLine(id, lid, { reason: b.reason, manager_pin: b.manager_pin, stock_disposition: b.stock_disposition, actorRole: "cashier", actorName: who });
+      return json(res, 200, Object.assign({ inventory: invResult }, await orderOutK(await loadOrder(id))));
+    }
+    if (act === "comp-item") {
+      const r = await OPS.compLine(id, asId(b.line_id), { reason: b.reason, manager_pin: b.manager_pin, actorRole: "cashier", actorName: who });
+      return json(res, 200, Object.assign(r, await orderOutK(await loadOrder(id))));
+    }
+    if (act === "discount") {
+      const r = await OPS.applyDiscount(id, { type: b.type, value: b.value, percent: b.percent, amount: b.amount, reason: b.reason, manager_pin: b.manager_pin, actorRole: "cashier", actorName: who });
+      return json(res, 200, Object.assign(r, await orderOutK(await loadOrder(id))));
+    }
+    if (act === "split") {
+      return json(res, 200, await OPS.splitBill(id, { mode: b.mode, ways: b.ways, tip_amount: b.tip_amount, items: b.items, line_ids: b.line_ids, actorRole: "cashier", actorName: who }));
+    }
+    if (act === "request-bill") {
+      await OPS.setTableFloorStatus(cur.order.table_label, "bill_requested", "cashier", who, b.note || "");
+      return json(res, 200, Object.assign({ ok: true, floor_status: "bill_requested" }, await orderOutK(await loadOrder(id))));
+    }
+    if (act === "guests") {
+      const gc = cleanInt(b.guest_count, "Guest count", 1, 99);
+      await q("UPDATE orders SET guest_count=$2 WHERE id=$1", [id, gc]);
+      await q("UPDATE tables SET guest_count=$2, updated_at=now() WHERE label=$1", [cur.order.table_label, gc]);
+      return json(res, 200, await orderOutK(await loadOrder(id)));
+    }
     if (act === "waiter") {
       let wid = null, wname = "";
       if (b.waiter_id != null && b.waiter_id !== "") { wid = asId(b.waiter_id); const w = await q("SELECT name FROM waiters WHERE id=$1 AND active", [wid]); if (!w.rowCount) throw bad("Waiter not found"); wname = w.rows[0].name; }
@@ -334,26 +582,23 @@ async function cashierApi(req, res, parts, sess) {
       await A("set_waiter", id, { waiter: wname });
       return json(res, 200, await orderOutK(await loadOrder(id)));
     }
-    if (act === "move") {
-      const table = cleanText(b.table, "Table", 20, true);
-      if (!(await q("SELECT 1 FROM tables WHERE label=$1 AND active", [table])).rowCount) throw bad("Choose an active table", 400);
-      try { await q("UPDATE orders SET table_label=$2 WHERE id=$1", [id, table]); } catch (e) { if (e.code === "23505") throw bad("That table already has an open bill", 409); throw e; }
-      await A("move_table", id, { from: cur.order.table_label, to: table });
+    if (act === "move" || act === "transfer-table") {
+      await OPS.transferTable(id, b.table || b.target_table || b.to_table, "cashier", who);
       return json(res, 200, await orderOutK(await loadOrder(id)));
     }
     if (act === "cancel") {
-      const reason = cleanText(b.reason, "Reason", 120, true);
-      await q("UPDATE orders SET status='cancelled', cancel_reason=$2, cancelled_at=now(), cancelled_by=$3 WHERE id=$1", [id, reason, who]);
-      await A("cancel_bill", id, { reason, total: cur.totals.total });
-      await K.orderCancelled(id);
-      return json(res, 200, { ok: true });
+      const r = await OPS.cancelOrder(id, { reason: b.reason, manager_pin: b.manager_pin, stock_disposition: b.stock_disposition, actorRole: "cashier", actorName: who });
+      return json(res, 200, r);
     }
     if (act === "pay") {
-      const method = String(b.method || "");
+      const method = String(b.payment_method || b.method || "");
       const byMgr = !!b.manager_token;
       if (byMgr) await useMgrToken(b.manager_token, id, who);
       else if (S.payment_mode === "manager") throw bad("Payment must be taken by the manager. Tap 'Manager takes payment'.", 403);
-      await payOrder(id, method, b.tendered, "cashier", who, byMgr ? "Manager" : who, byMgr ? "manager" : "cashier", byMgr ? "Admin PIN" : "");
+      await payOrder(id, method, b.tendered, "cashier", who, byMgr ? "Manager" : who, byMgr ? "manager" : "cashier", byMgr ? "Admin PIN" : "", {
+        tip_amount: b.tip_amount, tip_pct: b.tip_pct, tip_waiter_id: b.tip_waiter_id,
+        payment_breakdown: b.payment_breakdown, mark_clean: b.mark_clean,
+      });
       return json(res, 200, await orderOutK(await loadOrder(id)));
     }
   }
@@ -383,7 +628,7 @@ async function waiterApi(req, res, parts, sess) {
     return json(res, 200, {
       me: { id: wRow.id, name: wRow.name, zone: wRow.zone || "", can_take_payment: Boolean(wRow.can_take_payment) },
       csrf: sess.csrf, settings: publicSettings(S),
-      service_pct: S.service_pct, vat_pct: S.vat_pct, methods: METHODS,
+      service_pct: S.service_pct, vat_pct: S.vat_pct, methods: METHODS, method_labels: OPS.METHOD_LABELS, reason_codes: OPS.REASON_CODES, quick_modifiers: OPS.QUICK_MODIFIERS,
       tables, ready_alerts: tkSnap.ready_alerts, unack_count: tkSnap.unack_count,
       overdue_ready: overdueReady,
     });
@@ -393,6 +638,8 @@ async function waiterApi(req, res, parts, sess) {
     d.unavailable = d.items.filter(i => !i.available).map(i => i.id);
     return json(res, 200, d);
   }
+  if (parts[0] === "sop" && m === "GET") return json(res, 200, { sop: OPS.SOP_GUIDE, reason_codes: OPS.REASON_CODES, quick_modifiers: OPS.QUICK_MODIFIERS });
+  if (parts[0] === "tables" && parts[1] && parts[2] === "status" && m === "POST") { const b = await readJSON(req); return json(res, 200, await OPS.setTableFloorStatus(decodeURIComponent(parts[1]), String(b.status || ""), "waiter", who, b.note, b.guest_count)); }
   if (parts[0] === "tickets" && !parts[1] && m === "GET") {
     const showAll = new URL(req.url, "http://x").searchParams.get("all") === "1";
     return json(res, 200, Object.assign(await K.waiterSnapshot(wRow.id, showAll), { v: await C.kitchenVersion() }));
@@ -412,11 +659,14 @@ async function waiterApi(req, res, parts, sess) {
     const b = await readJSON(req);
     const table = cleanText(b.table, "Table", 20, true);
     try {
+      const gc = b.guest_count != null ? cleanInt(b.guest_count, "Guest count", 1, 99) : 1;
       const r = await q(
-        "INSERT INTO orders(table_label,waiter_id,waiter_name,opened_by) VALUES ($1,$2,$3,$4) RETURNING id",
-        [table, wRow.id, wRow.name, wRow.name]
+        "INSERT INTO orders(table_label,waiter_id,waiter_name,opened_by,guest_count) VALUES ($1,$2,$3,$4,$5) RETURNING id",
+        [table, wRow.id, wRow.name, wRow.name, gc]
       );
-      await A("waiter_open_table", r.rows[0].id, { table, waiter: wRow.name });
+      await q("UPDATE tables SET floor_status='occupied', guest_count=$2, updated_at=now() WHERE label=$1", [table, gc]);
+      await OPS.logOp(null, { order_id: r.rows[0].id, action: "created", actor_role: "waiter", actor_name: wRow.name, details: { table, waiter: wRow.name, guest_count: gc } });
+      await A("waiter_open_table", r.rows[0].id, { table, waiter: wRow.name, guest_count: gc });
       return json(res, 201, { id: r.rows[0].id });
     } catch (e) {
       if (e.code === "23505") {
@@ -455,10 +705,37 @@ async function waiterApi(req, res, parts, sess) {
       const r = await K.sendOrder(id, who, key || null, "waiter");
       return json(res, 200, Object.assign({ sent: r }, await orderOutK(await loadOrder(id))));
     }
+    if (act === "void-item") {
+      const invResult = await OPS.voidLine(id, asId(b.line_id), { reason: b.reason, manager_pin: b.manager_pin, stock_disposition: b.stock_disposition, actorRole: "waiter", actorName: who });
+      return json(res, 200, Object.assign({ inventory: invResult }, await orderOutK(await loadOrder(id))));
+    }
+    if (act === "cancel") {
+      return json(res, 200, await OPS.cancelOrder(id, { reason: b.reason, manager_pin: b.manager_pin, stock_disposition: b.stock_disposition, actorRole: "waiter", actorName: who }));
+    }
+    if (act === "transfer-table" || act === "move") {
+      await OPS.transferTable(id, b.table || b.target_table || b.to_table, "waiter", who);
+      return json(res, 200, await orderOutK(await loadOrder(id)));
+    }
+    if (act === "split") {
+      return json(res, 200, await OPS.splitBill(id, { mode: b.mode, ways: b.ways, tip_amount: b.tip_amount, items: b.items, line_ids: b.line_ids, actorRole: "waiter", actorName: who }));
+    }
+    if (act === "request-bill") {
+      await OPS.setTableFloorStatus(cur.order.table_label, "bill_requested", "waiter", who, b.note || "");
+      return json(res, 200, Object.assign({ ok: true, floor_status: "bill_requested" }, await orderOutK(await loadOrder(id))));
+    }
+    if (act === "guests") {
+      const gc = cleanInt(b.guest_count, "Guest count", 1, 99);
+      await q("UPDATE orders SET guest_count=$2 WHERE id=$1", [id, gc]);
+      await q("UPDATE tables SET guest_count=$2, updated_at=now() WHERE label=$1", [cur.order.table_label, gc]);
+      return json(res, 200, await orderOutK(await loadOrder(id)));
+    }
     if (act === "pay") {
       if (!wRow.can_take_payment) throw bad("This waiter account is not permitted to take payments", 403);
-      const method = String(b.method || "");
-      const rn = await payOrder(id, method, b.tendered, "waiter", who, wRow.name, "waiter", "Waiter table payment");
+      const method = String(b.payment_method || b.method || "");
+      const rn = await payOrder(id, method, b.tendered, "waiter", who, wRow.name, "waiter", "Waiter table payment", {
+        tip_amount: b.tip_amount, tip_pct: b.tip_pct, tip_waiter_id: b.tip_waiter_id || wRow.id,
+        payment_breakdown: b.payment_breakdown, mark_clean: b.mark_clean,
+      });
       const paid = await loadOrder(id);
       return json(res, 200, Object.assign({ receipt_no: rn, receipt_text: buildReceiptText(paid) }, await orderOutK(paid)));
     }
@@ -509,6 +786,44 @@ async function adminApi(req, res, parts, sess) {
   /* Inventory routes handled by lib/inventory.js */
   if (parts[0] === "inventory") return INV.inventoryAdminApi(req, res, parts.slice(1), sess);
   if (parts[0] === "overdue-ready" && m === "GET") return json(res, 200, { tickets: await K.overdueReadyTickets() });
+  if (parts[0] === "shifts") return await handleShiftRoutes(req, res, parts.slice(1), sess);
+  if (parts[0] === "ops") {
+    const sub = parts[1], sp = new URL(req.url, "http://x").searchParams;
+    if (sub === "sop" && m === "GET") return json(res, 200, { sop: OPS.SOP_GUIDE, reason_codes: OPS.REASON_CODES, quick_modifiers: OPS.QUICK_MODIFIERS, method_labels: OPS.METHOD_LABELS });
+    if (sub === "tips" && m === "GET") return json(res, 200, { waiters: await OPS.tipsAndStaffReport(sp.get("from"), sp.get("to")) });
+    if (sub === "loss-prevention" && m === "GET") return json(res, 200, await OPS.lossPreventionReport(sp.get("from"), sp.get("to")));
+    if (sub === "audit" && m === "GET") {
+      const limit = Math.min(300, Math.max(1, Number(sp.get("limit") || 200)));
+      const rows = (await q("SELECT id,order_id,action,actor_role,actor_name,approved_by,reason,amount_delta,details,created_at FROM order_audit_logs ORDER BY id DESC LIMIT $1", [limit])).rows;
+      return json(res, 200, { logs: rows });
+    }
+    return json(res, 404, { error: "Not found" });
+  }
+  if (parts[0] === "orders") {
+    const oid = parts[1] ? asId(parts[1]) : null, act = parts[2];
+    if (!oid && m === "GET") {
+      const sp = new URL(req.url, "http://x").searchParams;
+      return json(res, 200, { orders: await OPS.listOrders(sp), reason_codes: OPS.REASON_CODES, method_labels: OPS.METHOD_LABELS });
+    }
+    if (oid && !act && m === "GET") {
+      const d = await loadOrder(oid);
+      const out = await orderOutK(d);
+      out.receipt_text = buildReceiptText(d);
+      out.audit_logs = await OPS.getOrderAuditTimeline(oid);
+      return json(res, 200, out);
+    }
+    if (oid && m === "POST") {
+      const b = await readJSON(req);
+      if (act === "cancel") return json(res, 200, await OPS.cancelOrder(oid, { reason: b.reason, stock_disposition: b.stock_disposition || "waste", actorRole: "admin", actorName: "Admin" }));
+      if (act === "void-item") return json(res, 200, await OPS.voidLine(oid, asId(b.line_id), { reason: b.reason, stock_disposition: b.stock_disposition || "waste", actorRole: "admin", actorName: "Admin" }));
+      if (act === "discount") return json(res, 200, await OPS.applyDiscount(oid, { type: b.type, value: b.value, percent: b.percent, amount: b.amount, reason: b.reason, actorRole: "admin", actorName: "Admin" }));
+      if (act === "comp-item") return json(res, 200, await OPS.compLine(oid, asId(b.line_id), { reason: b.reason, actorRole: "admin", actorName: "Admin" }));
+      if (act === "refund") return json(res, 200, await OPS.refundOrder(oid, { reason: b.reason, refund_amount: b.refund_amount, restock: b.restock === true, actorRole: "admin", actorName: "Admin" }));
+      if (act === "transfer-table" || act === "move") return json(res, 200, await OPS.transferTable(oid, b.table || b.target_table || b.to_table, "admin", "Admin"));
+      if (act === "split") return json(res, 200, await OPS.splitBill(oid, { mode: b.mode, ways: b.ways, tip_amount: b.tip_amount, items: b.items, line_ids: b.line_ids, actorRole: "admin", actorName: "Admin" }));
+    }
+    return json(res, 404, { error: "Not found" });
+  }
 
   const id1 = parts[1] ? asId(parts[1]) : null;
   const A = (a, oid, d) => C.audit(null, "admin", "admin", a, oid, d);
@@ -779,6 +1094,7 @@ async function handle(req, res) {
       return send(res, 200, r.rows[0].data, { "Content-Type": r.rows[0].content_type, "Cache-Control": "public, max-age=31536000, immutable" });
     }
     if (parts[0] !== "api") return send(res, 404, "Not found", { "Content-Type": "text/plain" });
+    await OPS.ensureOperationsSchema();
     /* Public menu with ETag & edge cache headers to eliminate aggressive polling CPU burn */
     if (parts[1] === "menu" && (req.method === "GET" || req.method === "HEAD")) {
       const data = await menuData(true, false);
@@ -796,6 +1112,67 @@ async function handle(req, res) {
       return json(res, 200, await C.getVersions(), { "Cache-Control": "no-store, max-age=0" });
     }
     const role = parts[1];
+    // Unified REST aliases for /api/orders/... and /api/shifts/... (uses any authenticated staff session + CSRF)
+    if (role === "orders" || role === "shifts") {
+      const anySess = (await C.getSession(req, "admin")) || (await C.getSession(req, "cashier")) || (await C.getSession(req, "waiter"));
+      if (!anySess) return json(res, 401, { error: "Not logged in" });
+      C.requireCsrf(req, anySess);
+      const rest2 = parts.slice(2);
+      if (role === "shifts") {
+        if (req.method === "GET" || req.method === "HEAD") return await handleShiftRoutes(req, res, rest2, anySess);
+        const d2 = C.deferResponse(res);
+        try { await handleShiftRoutes(req, res, rest2, anySess); if (d2.status() != null && d2.status() < 400) await C.bumpVersion("bills_v"); }
+        catch (e) { d2.restore(); throw e; }
+        return d2.flush();
+      }
+      // /api/orders/:id/...
+      if (!rest2[0] && req.method === "GET") {
+        if (anySess.role !== "admin") return json(res, 403, { error: "Admin access required" });
+        return json(res, 200, { orders: await OPS.listOrders(url.searchParams) });
+      }
+      if (rest2[0]) {
+        const oid = asId(rest2[0]), act = rest2[1];
+        if (!act && req.method === "GET") {
+          const d = await loadOrder(oid), out = await orderOutK(d);
+          out.audit_logs = await OPS.getOrderAuditTimeline(oid);
+          return json(res, 200, out);
+        }
+        if (req.method === "POST") {
+          const d2 = C.deferResponse(res);
+          try {
+            const b = await readJSON(req);
+            const aRole = anySess.role, aName = anySess.name || aRole;
+            if (act === "cancel") json(res, 200, await OPS.cancelOrder(oid, { reason: b.reason, manager_pin: b.manager_pin, stock_disposition: b.stock_disposition, actorRole: aRole, actorName: aName }));
+            else if (act === "void-item") json(res, 200, await OPS.voidLine(oid, asId(b.line_id), { reason: b.reason, manager_pin: b.manager_pin, stock_disposition: b.stock_disposition, actorRole: aRole, actorName: aName }));
+            else if (act === "discount") json(res, 200, await OPS.applyDiscount(oid, { type: b.type, value: b.value, percent: b.percent, amount: b.amount, reason: b.reason, manager_pin: b.manager_pin, actorRole: aRole, actorName: aName }));
+            else if (act === "comp-item") json(res, 200, await OPS.compLine(oid, asId(b.line_id), { reason: b.reason, manager_pin: b.manager_pin, actorRole: aRole, actorName: aName }));
+            else if (act === "refund") json(res, 200, await OPS.refundOrder(oid, { reason: b.reason, refund_amount: b.refund_amount, restock: b.restock === true, manager_pin: b.manager_pin, actorRole: aRole, actorName: aName }));
+            else if (act === "transfer-table" || act === "move") json(res, 200, await OPS.transferTable(oid, b.table || b.target_table || b.to_table, aRole, aName));
+            else if (act === "split") json(res, 200, await OPS.splitBill(oid, { mode: b.mode, ways: b.ways, tip_amount: b.tip_amount, items: b.items, line_ids: b.line_ids, actorRole: aRole, actorName: aName }));
+            else if (act === "request-bill") {
+              const ord = (await q("SELECT table_label FROM orders WHERE id=$1", [oid])).rows[0];
+              if (!ord) throw bad("Order not found", 404);
+              json(res, 200, await OPS.setTableFloorStatus(ord.table_label, "bill_requested", aRole, aName, b.note || ""));
+            } else if (act === "pay") {
+              if (aRole === "waiter") {
+                const wr = (await q("SELECT can_take_payment FROM waiters WHERE id=$1", [anySess.id])).rows[0];
+                if (!wr || !wr.can_take_payment) throw bad("This waiter account is not permitted to take payments", 403);
+              }
+              const method = String(b.payment_method || b.method || "");
+              const rn = await payOrder(oid, method, b.tendered, aRole, aName, aName, aRole, aRole === "admin" ? "Admin" : "", {
+                tip_amount: b.tip_amount, tip_pct: b.tip_pct, tip_waiter_id: b.tip_waiter_id,
+                payment_breakdown: b.payment_breakdown, mark_clean: b.mark_clean,
+              });
+              const paid = await loadOrder(oid);
+              json(res, 200, Object.assign({ receipt_no: rn, receipt_text: buildReceiptText(paid) }, await orderOutK(paid)));
+            } else json(res, 404, { error: "Not found" });
+            if (d2.status() != null && d2.status() < 400) await C.bumpVersion("bills_v");
+          } catch (e) { d2.restore(); throw e; }
+          return d2.flush();
+        }
+      }
+      return json(res, 404, { error: "Not found" });
+    }
     if (role !== "admin" && role !== "cashier" && role !== "kitchen" && role !== "bar" && role !== "waiter") return json(res, 404, { error: "Not found" });
     const rest = parts.slice(2);
     if (role === "cashier" && rest[0] === "names" && req.method === "GET") {

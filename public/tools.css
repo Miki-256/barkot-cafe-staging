@@ -518,3 +518,76 @@ tr.outrow{background:var(--p-danger-bg)}
   .hdr h1 span{display:none}
   .live-pill{padding:3px 8px;font-size:10.5px}
 }
+
+/* === v10 Commercial Restaurant Operations SOP Styles === */
+.ops-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:16px}
+.ops-kpi{background:var(--p-card);border:1px solid var(--p-border);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+.ops-kpi span{font-size:12px;font-weight:600;color:var(--p-muted);text-transform:uppercase;letter-spacing:.03em}
+.ops-kpi b{font-size:21px;font-weight:700;color:var(--p-text);font-variant-numeric:tabular-nums}
+.ops-accent{color:var(--p-accent) !important}
+.ops-danger{color:var(--p-danger) !important}
+.ops-warn{color:var(--p-warn) !important}
+.ops-mt{margin-top:16px}
+.ops-stack{display:flex;flex-direction:column;gap:10px}
+.ops-filters{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:16px;padding:14px}
+.ops-filters input,.ops-filters select{width:auto;min-width:140px;max-width:260px}
+.ops-search{flex:1;min-width:210px !important}
+.ops-table-wrap{overflow-x:auto;margin-bottom:16px}
+.ops-table{width:100%;border-collapse:collapse;font-size:13.5px}
+.ops-table th{text-align:left;padding:10px 10px;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--p-muted);border-bottom:2px solid var(--p-border);white-space:nowrap}
+.ops-table td{padding:11px 10px;border-bottom:1px solid var(--p-border);vertical-align:middle}
+.ops-table th.n,.ops-table td.n{text-align:right;font-variant-numeric:tabular-nums}
+.ops-row-click{cursor:pointer;transition:background .15s}
+.ops-row-click:hover{background:var(--p-soft)}
+.ops-pill{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.02em;white-space:nowrap}
+.ops-pill.ok{background:var(--p-ok-bg);color:var(--p-ok)}
+.ops-pill.warn{background:var(--p-warn-bg);color:var(--p-warn)}
+.ops-pill.danger{background:var(--p-danger-bg);color:var(--p-danger)}
+.ops-pill.copper{background:var(--p-accent-soft);color:var(--p-accent)}
+.ops-pill.info{background:rgba(36,99,168,0.12);color:#1E4E8C}
+.ops-pill.neutral{background:var(--p-soft);color:var(--p-muted);border:1px solid var(--p-border)}
+.ops-inspector{display:flex;flex-direction:column;gap:14px;max-height:70vh;overflow-y:auto}
+.ops-actions-row{flex-wrap:wrap;gap:8px}
+.ops-lines{display:flex;flex-direction:column;gap:6px}
+.ops-line{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:9px 11px;border-radius:10px;background:var(--p-soft);border:1px solid var(--p-border)}
+.ops-line.void{opacity:.58;text-decoration:line-through}
+.ops-fin{background:var(--p-soft);border:1px solid var(--p-border);border-radius:12px;padding:12px 14px}
+.ops-timeline{display:flex;flex-direction:column;gap:8px}
+.ops-tl-item{padding:10px 12px;border-left:3px solid var(--p-accent);background:var(--p-soft);border-radius:0 10px 10px 0}
+.ops-tl-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13.5px}
+.ops-shift-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;margin-bottom:14px;border-radius:14px;background:var(--p-card);border:1px solid var(--p-border)}
+.ops-shift-bar.closed{border-color:var(--p-warn);background:var(--p-warn-bg)}
+.ops-shift-info{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13.5px}
+.ops-shift-active{margin-bottom:16px;border-color:var(--p-ok)}
+.ops-zreport h3{margin:0 0 6px;font-size:18px}
+.ops-zreport h4{margin:14px 0 6px;font-size:13px;text-transform:uppercase;color:var(--p-muted);letter-spacing:.03em}
+.ops-tip-row{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.ops-tip-btn{min-height:40px;border:1px solid var(--p-border);border-radius:10px;background:var(--p-soft);color:var(--p-text);font-weight:700;font-size:13px;cursor:pointer}
+.ops-tip-btn.on{background:var(--p-accent);border-color:var(--p-accent);color:#FFFFFF}
+.ops-split-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ops-chip-row{display:flex;flex-wrap:wrap;gap:6px}
+.ops-mod-chip{padding:5px 10px;border-radius:999px;border:1px solid var(--p-border);background:var(--p-soft);color:var(--p-text);font-size:12px;font-weight:600;cursor:pointer}
+.ops-mod-chip:hover{border-color:var(--p-accent);color:var(--p-accent)}
+.ops-note-hi{display:inline-block;margin-top:3px;padding:2px 8px;border-radius:6px;background:var(--p-warn-bg);color:var(--p-warn);font-size:12px;font-weight:700}
+.ops-sop-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-bottom:16px}
+.ops-sop-card h3{margin:8px 0 10px;font-size:16px}
+.ops-sop-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.ops-sop-steps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:13.5px;line-height:1.45}
+.ops-sop-matrix{overflow-x:auto;margin-top:12px}
+/* Live Odoo-style floor plan status colors */
+.tbl-badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;margin-bottom:4px}
+.tbl-badge.fl-avail,.dot.fl-avail{background:var(--p-ok-bg);color:var(--p-ok)}
+.tbl-badge.fl-occ,.dot.fl-occ{background:rgba(36,99,168,0.14);color:#1E4E8C}
+.tbl-badge.fl-kds,.dot.fl-kds{background:var(--p-warn-bg);color:var(--p-warn)}
+.tbl-badge.fl-ready{background:var(--p-accent);color:#FFFFFF}
+.tbl-badge.fl-bill{background:#FEF3C7;color:#92400E;border:1px solid #F59E0B}
+.tbl-badge.fl-clean{background:#E5E7EB;color:#374151}
+.tbl.fl-kds,.tcard.fl-kds{border-color:#D97706}
+.tbl.fl-ready,.tcard.fl-ready{border-color:var(--p-accent);box-shadow:0 0 0 2px var(--p-accent-soft)}
+.tbl.fl-bill,.tcard.fl-bill{border-color:#D97706;background:#FFFBEB}
+.tbl.fl-clean,.tcard.fl-clean{border-style:dashed;border-color:#9CA3AF}
+.tbl-clean-link{display:inline-block;margin-top:4px;padding:3px 9px;border-radius:999px;background:#1F7A42;color:#FFFFFF;font-size:11px;font-weight:700;cursor:pointer}
+.btn.danger{background:var(--p-danger);color:#FFFFFF;border-color:var(--p-danger)}
+.btn.danger:hover{filter:brightness(1.08)}
+.chk{display:flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer}
+.chk input{width:auto;min-height:auto}
