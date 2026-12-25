@@ -1,0 +1,22 @@
+# Used by BuildKit for local-hub/Dockerfile (build context = app root).
+.git
+.gitignore
+node_modules
+**/node_modules
+.env
+.env.*
+!.env.hub.example
+local-hub/.env.hub
+ADMIN-CREDENTIALS.txt
+*CREDENTIALS*
+*PINS*
+.vercel
+.agents
+skills-lock.json
+tests
+src
+backups
+*.log
+*.dump
+*.sql.gz
+local-hub/backups

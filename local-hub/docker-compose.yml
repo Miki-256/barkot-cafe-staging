@@ -1,0 +1,88 @@
+# BARKOT CAFE - Local Cafe Hub (Phase 2): runs the whole system on the cafe Wi-Fi with no internet,
+# and syncs to cloud Postgres automatically whenever internet is available.
+#
+# Start (from the app folder):
+#   cp local-hub/.env.hub.example local-hub/.env.hub   # then edit the passwords
+#   docker compose -f local-hub/docker-compose.yml --env-file local-hub/.env.hub up -d --build
+#
+# Build context is the parent app folder (".."), so the image contains server.js, api/, lib/, public/, scripts/.
+
+name: barkot-hub
+
+x-hub-build: &hub-build
+  context: ..
+  dockerfile: local-hub/Dockerfile
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: barkot
+      POSTGRES_USER: barkot
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in local-hub/.env.hub}
+      TZ: Africa/Addis_Ababa
+    volumes:
+      - barkot_pgdata:/var/lib/postgresql/data
+    # Postgres is NOT published to the Wi-Fi; only the app and sync containers reach it.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U barkot -d barkot"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    networks: [hub]
+
+  app:
+    build: *hub-build
+    image: barkot-hub-app:local
+    restart: unless-stopped
+    ports:
+      - "0.0.0.0:${HUB_PORT:-3000}:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://barkot:${POSTGRES_PASSWORD}@db:5432/barkot
+      SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET in local-hub/.env.hub}
+      NODE_ENV: production
+      PORT: "3000"
+      SEED_STAGING_DUMP: "0"
+      HUB_SEED_ON_EMPTY: ${HUB_SEED_ON_EMPTY:-1}
+      TZ: Africa/Addis_Ababa
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+    networks: [hub]
+
+  sync:
+    build: *hub-build
+    image: barkot-hub-app:local
+    restart: unless-stopped
+    command: ["node", "local-hub/sync-daemon.js"]
+    depends_on:
+      db:
+        condition: service_healthy
+      app:
+        condition: service_started
+    environment:
+      LOCAL_DATABASE_URL: postgres://barkot:${POSTGRES_PASSWORD}@db:5432/barkot
+      CLOUD_DATABASE_URL: ${CLOUD_DATABASE_URL:-}
+      SYNC_INTERVAL_MS: ${SYNC_INTERVAL_MS:-60000}
+      HUB_ID: ${HUB_ID:-barkot-addis-main}
+      HUB_SEED_ON_EMPTY: ${HUB_SEED_ON_EMPTY:-1}
+      TZ: Africa/Addis_Ababa
+    healthcheck:
+      disable: true
+    networks: [hub]
+
+volumes:
+  barkot_pgdata:
+    name: barkot_pgdata
+
+networks:
+  hub:
+    driver: bridge
