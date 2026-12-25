@@ -224,6 +224,25 @@ async function addOrderLine(orderId, cur, b, actorRole, actorName) {
   }
 }
 
+async function voidOrRemoveUnsent(orderId, cur, b, actorRole, actorName) {
+  const lid = asId(b.line_id);
+  const l = cur.lines.find(x => x.id === lid);
+  if (!l || l.voided) throw bad("Line not found", 404);
+  if (Number(l.sent_qty || 0) === 0 && !String(b.reason || "").trim()) {
+    const del = await q("DELETE FROM order_lines WHERE id=$1 AND order_id=$2 AND sent_qty=0 RETURNING id", [lid, orderId]);
+    if (!del.rowCount) throw bad("Line was already sent to Kitchen/Bar. Use Void with a reason.", 409);
+    await C.audit(null, actorRole, actorName, "remove_unsent_line", orderId, { item: l.name_en || l.name_om, qty: l.qty });
+    return { action: "removed_unsent" };
+  }
+  return await OPS.voidLine(orderId, lid, {
+    reason: b.reason,
+    manager_pin: b.manager_pin,
+    stock_disposition: b.stock_disposition,
+    actorRole,
+    actorName,
+  });
+}
+
 async function editOrVoidLine(orderId, cur, b, actorRole, actorName) {
   const lid = asId(b.line_id);
   const l = cur.lines.find(x => x.id === lid);
@@ -723,7 +742,7 @@ async function waiterApi(req, res, parts, sess) {
       return json(res, 200, Object.assign({ sent: r }, await orderOutK(await loadOrder(id))));
     }
     if (act === "void-item") {
-      const invResult = await OPS.voidLine(id, asId(b.line_id), { reason: b.reason, manager_pin: b.manager_pin, stock_disposition: b.stock_disposition, actorRole: "waiter", actorName: who });
+      const invResult = await voidOrRemoveUnsent(id, cur, b, "waiter", who);
       return json(res, 200, Object.assign({ inventory: invResult }, await orderOutK(await loadOrder(id))));
     }
     if (act === "cancel") {

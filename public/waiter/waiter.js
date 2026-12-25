@@ -279,15 +279,26 @@ async function addLine(item) {
   } catch (e) { dlg({ title: "Cannot add item", desc: e.message, cancel: false }); }
 }
 async function changeQty(line, delta) {
+  const sentQty = Number(line.sent_qty || 0);
   const nq = line.qty + delta;
-  if (nq <= 0) { return voidLine(line); }
+  if (nq <= 0) {
+    if (sentQty === 0) {
+      try {
+        CUR = await api("POST", "/orders/" + CUR.order.id + "/line", { line_id: line.id, qty: 0 });
+        renderOrder();
+      } catch (e) { dlg({ title: "Could not remove item", desc: e.message, cancel: false }); }
+      return;
+    }
+    return voidLine(line);
+  }
   let reason = "";
-  if (delta < 0 && line.sent_qty > 0) {
+  if (nq < sentQty) {
     reason = await askReason({ title: "Reduce sent quantity?", desc: dname(line), reasons: ["Customer changed mind", "Entered by mistake", "Out of stock"] });
     if (!reason) return;
   }
   try {
-    CUR = await api("POST", "/orders/" + CUR.order.id + "/line", { line_id: line.id, qty: nq, reason });
+    const body = reason ? { line_id: line.id, qty: nq, reason } : { line_id: line.id, qty: nq };
+    CUR = await api("POST", "/orders/" + CUR.order.id + "/line", body);
     renderOrder();
   } catch (e) { dlg({ title: "Could not update qty", desc: e.message, cancel: false }); }
 }
@@ -305,6 +316,7 @@ async function editNote(line) {
   catch (e) { dlg({ title: "Error", desc: e.message, cancel: false }); }
 }
 async function voidLine(line) {
+  if (Number(line.sent_qty || 0) === 0) return changeQty(line, -line.qty);
   const isPostPrep = CUR && CUR.prep_state && !CUR.prep_state.pre_prep && line.sent_qty > 0;
   const sel = h("select", null, ((S && S.reason_codes) || W_REASONS).map(r => h("option", { value: r }, r)));
   const cust = h("input", { type: "text", maxlength: 160, placeholder: "Details (required if Other)" });
@@ -496,8 +508,8 @@ function renderOrder() {
       h("button", { class: "btn grey sm", onclick: printCurrentBill }, "Print Bill")
     ),
     h("div", { id: "w-ord-msg" }),
-    h("div", { class: "pos" },
-      h("div", null,
+    h("div", { class: "pos w-pos" },
+      h("div", { class: "w-menu-col" },
         h("input", { id: "w-ord-q", type: "search", placeholder: "Search dishes to add…", value: SEARCH, oninput: e => { SEARCH = e.target.value; const pos = e.target.selectionStart; renderOrder(); const qel = $("#w-ord-q"); if (qel) { qel.focus(); try { qel.setSelectionRange(pos, pos); } catch {} } }, style: "margin-bottom:8px" }),
         h("div", { class: "w-cat-bar" },
           h("button", { class: "chip" + (SEL_SEC === "all" ? " on" : ""), onclick: () => { SEL_SEC = "all"; renderOrder(); } }, "All"),
@@ -513,7 +525,7 @@ function renderOrder() {
           );
         }))
       ),
-      h("aside", { class: "bill" },
+      h("aside", { class: "bill w-bill", "aria-label": "Current Bill" },
         h("div", { class: "row between", style: "margin-bottom:8px" },
           h("h3", null, "Current Bill"),
           unsent > 0 ? h("span", { class: "badge warn" }, unsent + " unsent") : h("span", { class: "badge ok" }, "All sent")
@@ -528,14 +540,29 @@ function renderOrder() {
             ),
             h("div", { class: "row", style: "gap:6px;margin-top:4px" },
               h("button", { class: "btn ghost sm", onclick: () => editNote(l) }, "Note"),
-              h("button", { class: "btn ghost sm", onclick: () => voidLine(l) }, "Void")
+              (Number(l.sent_qty || 0) === 0
+                ? h("button", { type: "button", class: "btn ghost sm", onclick: () => changeQty(l, -l.qty) }, "Remove")
+                : h("button", { type: "button", class: "btn ghost sm", onclick: () => voidLine(l) }, "Void"))
             )
           ),
           h("div", { style: "display:flex;flex-direction:column;align-items:flex-end;gap:4px" },
             h("div", { class: "qtybox" },
-              h("button", { type: "button", onclick: () => changeQty(l, -1) }, "−"),
-              h("span", { class: "num" }, l.qty),
-              h("button", { type: "button", onclick: () => changeQty(l, 1) }, "+")
+              h("button", { type: "button", "aria-label": "Less", onclick: () => changeQty(l, -1) }, "−"),
+              (() => {
+                const inp = h("input", {
+                  type: "number", class: "w-qty-inp num", min: "0", max: "99", value: String(l.qty),
+                  "aria-label": "Quantity for " + dname(l)
+                });
+                inp.addEventListener("change", () => {
+                  const val = parseInt(inp.value, 10);
+                  if (!Number.isFinite(val) || val < 0) { inp.value = String(l.qty); return; }
+                  const target = Math.min(99, val);
+                  if (target !== l.qty) changeQty(l, target - l.qty);
+                });
+                inp.addEventListener("keydown", ev => { if (ev.key === "Enter") { ev.preventDefault(); inp.blur(); } });
+                return inp;
+              })(),
+              h("button", { type: "button", "aria-label": "More", onclick: () => changeQty(l, 1) }, "+")
             ),
             h("span", { class: "num", style: "font-weight:600;font-size:13.5px" }, money(l.line_total))
           )
