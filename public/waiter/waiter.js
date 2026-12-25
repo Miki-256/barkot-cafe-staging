@@ -79,15 +79,15 @@ function renderBanner() {
     ),
     h("div", { class: "w-rb-acts" },
       !top.waiter_ack_at ? h("button", { class: "btn sm", onclick: () => ackTicket(top.id) }, "Acknowledge") : null,
-      h("button", { class: "btn sm solid", onclick: () => pickupTicket(top.id) }, "Picked Up ✓"),
-      READY.length > 1 ? h("button", { class: "btn sm", onclick: () => { CUR = null; TAB = "ready"; renderNav(); renderReady(); } }, "All (" + READY.length + ")") : null
+      h("button", { class: "btn sm solid", onclick: () => pickupTicket(top.id) }, "Mark Served ✓"),
+      READY.length > 1 ? h("button", { class: "btn sm", onclick: () => { CUR = null; TAB = "ready"; renderNav(); renderReady(); pollTickets(); } }, "All (" + READY.length + ")") : null
     )
   ));
 }
 function renderNav() {
   bnav.classList.toggle("hidden", !S.me);
   if (!S.me) return;
-  const btn = (id, ic, lbl, badge) => h("button", { type: "button", class: TAB === id ? "on" : "", onclick: () => { CUR = null; TAB = id; renderNav(); renderTab(); } },
+  const btn = (id, ic, lbl, badge) => h("button", { type: "button", class: TAB === id ? "on" : "", onclick: () => { CUR = null; TAB = id; renderNav(); renderTab(); if (id === "ready") pollTickets(); } },
     badge > 0 ? h("span", { class: "nav-badge num" }, badge) : null,
     h("span", { class: "nav-ic", "aria-hidden": "true" }, ic),
     h("span", null, lbl)
@@ -214,28 +214,40 @@ function renderTables() {
   );
 }
 function renderReady() {
-  const list = TICKETS;
-  root.replaceChildren(
-    h("div", { class: "row between", style: "margin-bottom:12px" },
-      h("div", null, h("h2", null, "Live Order Queue"), h("p", { class: "hint" }, READY.length + " ready for pickup · " + UNACK + " unacknowledged")),
+  const list = Array.isArray(TICKETS) && TICKETS.length ? TICKETS : (Array.isArray(READY) ? READY : []);
+  const cards = list.map(t => h("div", { class: "w-qcard " + t.status, "data-ticket-id": String(t.id), "data-status": t.status },
+    h("div", { class: "w-qcard-h" },
       h("div", { class: "row" },
-        h("button", { class: "btn sm " + (SHOW_ALL_TK ? "" : "sec"), onclick: () => { SHOW_ALL_TK = !SHOW_ALL_TK; pollTickets(); } }, SHOW_ALL_TK ? "All Waiters" : "My Tickets"),
-        h("button", { class: "btn sm " + (soundOn ? "ok" : "grey"), onclick: () => { soundOn = !soundOn; if (soundOn) playChime("ready"); renderReady(); } }, soundOn ? "🔔 On" : "Muted")
+        h("span", { class: "w-qcard-t" }, "Table " + t.table_label),
+        h("span", { class: "badge copper" }, t.station === "bar" ? "Bar" : "Kitchen"),
+        h("span", { class: "badge " + (t.status === "ready" ? "ok" : t.status === "preparing" ? "warn" : "") }, String(t.status || "new").toUpperCase())
+      ),
+      h("span", { class: "muted num" }, fmtWait(t.ready_at || t.sent_at))
+    ),
+    h("div", { class: "w-qcard-items" }, (t.items || []).filter(l => !l.voided).map(l =>
+      h("div", { class: "w-qitem" }, h("b", null, l.qty + "× "), dname(l), l.note ? h("span", { class: "muted" }, " (" + l.note + ")") : null)
+    )),
+    h("div", { class: "row" },
+      t.waiter_name ? h("span", { class: "hint w-qwaiter" }, "Waiter: " + t.waiter_name) : null,
+      h("span", { class: "spacer" }),
+      t.status === "ready" && !t.waiter_ack_at ? h("button", { type: "button", class: "btn sm sec", onclick: () => ackTicket(t.id) }, "Acknowledge") : null,
+      t.status === "ready" ? h("button", { type: "button", class: "btn sm ok", onclick: () => pickupTicket(t.id) }, "Mark Served ✓") : null
+    )
+  ));
+  const empty = h("div", { class: "panel c w-ready-empty" },
+    h("h3", null, "All caught up"),
+    h("p", { class: "muted" }, "No ready or active kitchen or bar tickets right now.")
+  );
+  root.replaceChildren(
+    h("div", { class: "row between w-ready-head" },
+      h("div", null, h("h2", null, "Ready & Live Queue"), h("p", { class: "hint" }, READY.length + " ready for pickup · " + UNACK + " unacknowledged")),
+      h("div", { class: "row" },
+        h("button", { type: "button", class: "btn sm grey", onclick: () => pollTickets() }, "Refresh"),
+        h("button", { type: "button", class: "btn sm " + (SHOW_ALL_TK ? "" : "sec"), onclick: () => { SHOW_ALL_TK = !SHOW_ALL_TK; pollTickets(); } }, SHOW_ALL_TK ? "All Waiters" : "My Tickets"),
+        h("button", { type: "button", class: "btn sm " + (soundOn ? "ok" : "grey"), onclick: () => { soundOn = !soundOn; if (soundOn) playChime("ready"); renderReady(); } }, soundOn ? "🔔 On" : "Muted")
       )
     ),
-    list.length ? list.map(t => h("div", { class: "w-qcard " + t.status },
-      h("div", { class: "w-qcard-h" },
-        h("div", { class: "row" }, h("span", { class: "w-qcard-t" }, "Table " + t.table_label), h("span", { class: "badge copper" }, t.station === "bar" ? "Bar" : "Kitchen"), h("span", { class: "badge " + (t.status === "ready" ? "ok" : t.status === "preparing" ? "warn" : "") }, t.status.toUpperCase())),
-        h("span", { class: "muted num" }, fmtWait(t.ready_at || t.sent_at))
-      ),
-      h("div", null, (t.items || []).filter(l => !l.voided).map(l => h("div", { style: "font-size:14.5px;padding:2px 0" }, h("b", null, l.qty + "× "), dname(l), l.note ? h("span", { class: "muted" }, " (" + l.note + ")") : null))),
-      h("div", { class: "row" },
-        t.waiter_name ? h("span", { class: "hint", style: "margin:0" }, "Waiter: " + t.waiter_name) : null,
-        h("span", { class: "spacer" }),
-        t.status === "ready" && !t.waiter_ack_at ? h("button", { class: "btn sm sec", onclick: () => ackTicket(t.id) }, "Acknowledge") : null,
-        t.status === "ready" ? h("button", { class: "btn sm ok", onclick: () => pickupTicket(t.id) }, "Picked Up ✓") : null
-      )
-    )) : h("div", { class: "panel c" }, h("p", { class: "muted" }, "No active kitchen or bar tickets right now."))
+    ...(cards.length ? cards : [empty])
   );
 }
 function renderMenuLookup() {
@@ -557,7 +569,7 @@ async function boot() {
   try {
     const st = await api("GET", "/state");
     S.csrf = st.csrf; S.me = st.me; S.settings = st.settings; S.methods = st.methods || S.methods;
-    TABLES = st.tables || []; READY = st.ready_alerts || []; UNACK = st.unack_count || 0;
+    TABLES = st.tables || []; TICKETS = st.tickets || st.ready_alerts || []; READY = st.ready_alerts || []; UNACK = Number(st.unack_count || 0);
     $("#me").textContent = S.me.name + (S.me.zone ? " · " + S.me.zone : "");
     $("#out").classList.remove("hidden");
     if (st.settings && st.settings.default_theme) applyThemeDefault(st.settings.default_theme);

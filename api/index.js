@@ -228,6 +228,16 @@ async function editOrVoidLine(orderId, cur, b, actorRole, actorName) {
   const lid = asId(b.line_id);
   const l = cur.lines.find(x => x.id === lid);
   if (!l || l.voided) throw bad("Line not found", 404);
+  const sentQty = Number(l.sent_qty || 0);
+
+  // Unsent draft line removal (never fired to Kitchen/Bar -> NO reason or Manager PIN required!)
+  if (sentQty === 0 && ((b.void === true && !String(b.reason || "").trim()) || ("qty" in b && Number(b.qty) === 0))) {
+    const del = await q("DELETE FROM order_lines WHERE id=$1 AND order_id=$2 AND sent_qty=0 RETURNING id", [lid, orderId]);
+    if (!del.rowCount) throw bad("Line was already sent to Kitchen/Bar. Use Void with a reason.", 409);
+    await C.audit(null, actorRole, actorName, "remove_unsent_line", orderId, { item: l.name_en || l.name_om, qty: l.qty });
+    return { action: "removed_unsent" };
+  }
+
   if (b.void === true) {
     return await OPS.voidLine(orderId, lid, {
       reason: b.reason,
@@ -240,18 +250,25 @@ async function editOrVoidLine(orderId, cur, b, actorRole, actorName) {
   if ("qty" in b) {
     const nq = cleanInt(b.qty, "Quantity", 1, 99);
     if (nq !== l.qty) {
-      const reason = cleanText(b.reason, "Reason", 120, nq < l.qty);
+      const cutsIntoSent = nq < sentQty;
+      const reason = cleanText(b.reason, "Reason", 120, cutsIntoSent);
+      if (cutsIntoSent) {
+        const prep = await OPS.getLinePrepState(null, lid);
+        if (!prep.pre_prep) {
+          await OPS.verifyManagerAuthorization(actorRole, actorName, b.manager_pin, orderId, "Reduce quantity on post-prep item");
+        }
+      }
       if (nq > l.qty && l.item_id) {
         const otherUnsent = cur.lines.filter(x => !x.voided && x.id !== lid && x.item_id === l.item_id).reduce((a, x) => a + Math.max(0, x.qty - x.sent_qty), 0);
-        await INV.checkLineAvailability(l.item_id, otherUnsent + Math.max(0, nq - l.sent_qty));
+        await INV.checkLineAvailability(l.item_id, otherUnsent + Math.max(0, nq - sentQty));
       }
       await q("UPDATE order_lines SET qty=$2 WHERE id=$1", [lid, nq]);
       await K.lineQtyChanged(lid, nq);
-      await C.audit(null, actorRole, actorName, "edit_qty", orderId, { item: l.name_en || l.name_om, from: l.qty, to: nq, reason });
+      await C.audit(null, actorRole, actorName, "edit_qty", orderId, { item: l.name_en || l.name_om, from: l.qty, to: nq, sent_qty: sentQty, reason });
     }
   }
   if ("note" in b) {
-    const note = cleanText(b.note, "Note", 120, false);
+    const note = cleanText(b.note, "Note", 180, false);
     await q("UPDATE order_lines SET note=$2 WHERE id=$1", [lid, note]);
     await C.audit(null, actorRole, actorName, "edit_note", orderId, { item: l.name_en || l.name_om, note });
   }
@@ -629,7 +646,7 @@ async function waiterApi(req, res, parts, sess) {
       me: { id: wRow.id, name: wRow.name, zone: wRow.zone || "", can_take_payment: Boolean(wRow.can_take_payment) },
       csrf: sess.csrf, settings: publicSettings(S),
       service_pct: S.service_pct, vat_pct: S.vat_pct, methods: METHODS, method_labels: OPS.METHOD_LABELS, reason_codes: OPS.REASON_CODES, quick_modifiers: OPS.QUICK_MODIFIERS,
-      tables, ready_alerts: tkSnap.ready_alerts, unack_count: tkSnap.unack_count,
+      tables, tickets: tkSnap.tickets, ready_alerts: tkSnap.ready_alerts, unack_count: tkSnap.unack_count,
       overdue_ready: overdueReady,
     });
   }

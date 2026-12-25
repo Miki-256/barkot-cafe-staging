@@ -167,42 +167,75 @@ async function grid() {
       )
     : null;
 
-  root.replaceChildren(...[ovStrip, shiftBanner, strip,
-    h("div", { class: "row spread" },
-      h("h2", null, "Live Floor Plan"),
-      h("div", { class: "legend" },
-        h("span", { class: "dot fl-avail" }), "Free " + (ST.tables.length - busy.length),
-        h("span", { class: "dot fl-kds" }), "Open " + busy.length + " · " + money(owed) + " " + cur
+  const checkoutDock = h("aside", { class: "panel cash-checkout", "aria-label": "Checkout summary" },
+    h("div", { class: "cash-co-head" },
+      h("h3", null, "Checkout"),
+      h("span", { class: "ops-pill " + (busy.length ? "ok" : "") }, busy.length + " open")
+    ),
+    busy.length
+      ? h("div", { class: "cash-open-list" }, busy.map(t =>
+          h("button", { type: "button", class: "cash-open-row", onclick: () => show(t.order_id) },
+            h("div", { class: "cash-open-meta" },
+              h("b", null, "Table " + t.label + (t.ready_count > 0 ? " · READY" : "")),
+              h("small", null, t.items + " item" + (t.items === 1 ? "" : "s") + (t.waiter ? " · " + t.waiter : ""))
+            ),
+            h("div", { class: "cash-open-amt num" },
+              h("b", null, money(t.total) + " " + cur),
+              h("small", null, "Open →")
+            )
+          )
+        ))
+      : h("div", { class: "cash-co-empty" },
+          h("p", { class: "muted" }, "Select a table on the left to start an order and check out here.")
+        ),
+    h("div", { class: "cash-co-foot" },
+      h("div", { class: "totrow grand num" }, h("span", null, "Open Balance"), h("span", null, money(owed) + " " + cur)),
+      h("div", { class: "row" },
+        h("button", { type: "button", class: "btn sec sm", onclick: recent }, "Recent receipts"),
+        h("button", { type: "button", class: "btn grey sm", onclick: openSopModal }, "SOP Guide")
       )
-    ), err,
-    h("div", { class: "tables" }, ST.tables.map(t => {
-      const fm = FLOOR_META[t.floor_status || (t.free ? "available" : "occupied")] || FLOOR_META.occupied;
-      return h("button", {
-        class: "tbl " + fm.cls + (t.free ? "" : " open") + (t.ready_count > 0 ? " has-ready" : ""),
-        onclick: () => t.free ? openTable(t.label) : show(t.order_id),
-        "aria-label": "Table " + t.label + ", " + fm.label
-      },
-        h("span", { class: "tbl-badge " + fm.cls }, t.ready_count > 0 ? t.ready_count + " READY" : fm.label),
-        h("small", null, t.is_split ? "Split Check" : "Table"),
-        h("b", null, t.label),
-        t.free
-          ? [
-              t.floor_status === "cleaning"
-                ? h("span", { class: "tbl-clean-link", onclick: ev => markClean(t.label, ev) }, "Mark Clean ✓")
-                : h("span", { class: "st" }, "Available"),
-              t.seats || t.zone ? h("small", null, [t.seats ? t.seats + " seats" : null, t.zone].filter(Boolean).join(" · ")) : null
-            ]
-          : [
-              h("span", { class: "st" }, money(t.total) + " " + cur),
-              h("small", null, t.items + " item" + (t.items === 1 ? "" : "s") + (t.guest_count > 1 ? " · " + t.guest_count + "g" : "") + (t.waiter ? " · " + t.waiter : "")),
-              h("small", { class: "since", "data-since": t.opened_at }, "⏱ " + elapsed(t.opened_at))
-            ]
-      );
-    })),
-    h("p", { class: "row" },
-      h("button", { class: "btn sec", onclick: recent }, "Recent receipts"),
-      h("button", { class: "btn grey", onclick: openSopModal }, "SOP Guide"),
-      h("button", { class: "btn grey", onclick: grid }, "Refresh")
+    )
+  );
+
+  root.replaceChildren(...[ovStrip, shiftBanner, strip, err,
+    h("div", { class: "split cash-pos cash-grid-shell" },
+      h("div", { class: "cash-left" },
+        h("div", { class: "row spread" },
+          h("h2", null, "Live Floor Plan"),
+          h("div", { class: "legend" },
+            h("span", { class: "dot fl-avail" }), "Free " + (ST.tables.length - busy.length),
+            h("span", { class: "dot fl-kds" }), "Open " + busy.length + " · " + money(owed) + " " + cur
+          )
+        ),
+        h("div", { class: "tables" }, ST.tables.map(t => {
+          const fm = FLOOR_META[t.floor_status || (t.free ? "available" : "occupied")] || FLOOR_META.occupied;
+          return h("button", {
+            class: "tbl " + fm.cls + (t.free ? "" : " open") + (t.ready_count > 0 ? " has-ready" : ""),
+            onclick: () => t.free ? openTable(t.label) : show(t.order_id),
+            "aria-label": "Table " + t.label + ", " + fm.label
+          },
+            h("span", { class: "tbl-badge " + fm.cls }, t.ready_count > 0 ? t.ready_count + " READY" : fm.label),
+            h("small", null, t.is_split ? "Split Check" : "Table"),
+            h("b", null, t.label),
+            t.free
+              ? [
+                  t.floor_status === "cleaning"
+                    ? h("span", { class: "tbl-clean-link", onclick: ev => markClean(t.label, ev) }, "Mark Clean ✓")
+                    : h("span", { class: "st" }, "Available"),
+                  t.seats || t.zone ? h("small", null, [t.seats ? t.seats + " seats" : null, t.zone].filter(Boolean).join(" · ")) : null
+                ]
+              : [
+                  h("span", { class: "st" }, money(t.total) + " " + cur),
+                  h("small", null, t.items + " item" + (t.items === 1 ? "" : "s") + (t.guest_count > 1 ? " · " + t.guest_count + "g" : "") + (t.waiter ? " · " + t.waiter : "")),
+                  h("small", { class: "since", "data-since": t.opened_at }, "⏱ " + elapsed(t.opened_at))
+                ]
+          );
+        })),
+        h("p", { class: "row" },
+          h("button", { type: "button", class: "btn grey sm", onclick: grid }, "Refresh Floor")
+        )
+      ),
+      checkoutDock
     )
   ].filter(Boolean));
   tick();
@@ -242,12 +275,31 @@ function order(d) {
         sentTag(l),
         l.voided ? h("div", null, "VOID: " + l.void_reason + (l.stock_disposition && l.stock_disposition !== "none" ? " [" + l.stock_disposition + "]" : "")) : null
       ),
-      l.voided ? null : h("div", { class: "qty" }, h("button", { "aria-label": "Less", onclick: () => qty(l, l.qty - 1) }, "−"), h("b", null, l.qty), h("button", { "aria-label": "More", onclick: () => qty(l, l.qty + 1) }, "+")),
-      h("b", null, l.comped ? "0" : money(l.line_total))
+      l.voided ? null : h("div", { class: "qty" },
+        h("button", { type: "button", "aria-label": "Less", onclick: () => qty(l, l.qty - 1) }, "−"),
+        (() => {
+          const inp = h("input", {
+            type: "number", class: "qty-inp num", min: "1", max: "99", value: String(l.qty),
+            "aria-label": "Quantity for " + nm(l),
+            disabled: !open
+          });
+          inp.addEventListener("change", () => {
+            const val = parseInt(inp.value, 10);
+            if (!Number.isFinite(val) || val < 0) { inp.value = String(l.qty); return; }
+            if (val !== l.qty) qty(l, Math.min(99, val));
+          });
+          inp.addEventListener("keydown", ev => { if (ev.key === "Enter") { ev.preventDefault(); inp.blur(); } });
+          return inp;
+        })(),
+        h("button", { type: "button", "aria-label": "More", onclick: () => qty(l, l.qty + 1) }, "+")
+      ),
+      h("b", { class: "num" }, l.comped ? "0" : money(l.line_total))
     ),
     l.voided ? null : h("div", { class: "row" },
-      h("button", { class: "btn grey sm", onclick: () => noteLine(l) }, "Note / Mod"),
-      open ? h("button", { class: "btn red sm", onclick: () => voidLine(l) }, "Void") : null
+      h("button", { type: "button", class: "btn grey sm", onclick: () => noteLine(l) }, "Note / Mod"),
+      open ? ((l.sent_qty || 0) === 0
+        ? h("button", { type: "button", class: "btn grey sm", onclick: () => qty(l, 0) }, "Remove")
+        : h("button", { type: "button", class: "btn red sm", onclick: () => voidLine(l) }, "Void")) : null
     )
   ));
   const K = d.kitchen || { tickets: [], unsent: 0 };
@@ -275,10 +327,17 @@ function order(d) {
     ),
     h("h2", null, "Table " + o.table + " · " + (o.guest_count || 1) + " guest(s)" + (open ? "" : " — " + o.status)),
     err,
-    h("div", { class: "split" },
-      open ? h("div", { class: "panel" }, h("h3", null, "Add dishes"), term, secBtns, list) : null,
-      h("div", { class: "panel" },
-        h("h3", null, "Order #" + o.id),
+    h("div", { class: "split cash-pos" },
+      h("div", { class: "panel cash-left cash-menu" },
+        open
+          ? [h("h3", null, "Add dishes"), term, secBtns, list]
+          : [h("h3", null, "Bill Status: " + o.status.toUpperCase()), h("p", { class: "muted" }, "This order is closed. Review the itemized check on the right or print a receipt.")]
+      ),
+      h("aside", { class: "panel cash-checkout", "aria-label": "Order and Checkout" },
+        h("div", { class: "cash-co-head" },
+          h("h3", null, "Checkout · #" + o.id),
+          h("span", { class: "ops-pill " + (open ? "ok" : "") }, open ? "Table " + o.table : o.status.toUpperCase())
+        ),
         open ? h("div", null, h("label", { for: "wsel" }, "Waiter (optional)"), (() => { const s = waiterSelect(o.waiter_id); s.addEventListener("change", async () => { try { order(await api("POST", "/orders/" + o.id + "/waiter", { waiter_id: s.value || null })); } catch (e) { flash(err, e.message); } }); return s; })()) : h("p", null, "Waiter: " + (o.waiter_name || "—")),
         kbar, lines.length ? lines : h("p", null, "No items yet."), tot,
         h("div", { class: "row" },
@@ -333,8 +392,15 @@ function buildReasonFields() {
 }
 
 const qty = (l, n) => {
-  if (n < 1) return voidLine(l);
-  if (n < l.qty) return askReason({ title: "Reduce quantity", desc: nm(l) + ": " + l.qty + " → " + n, icon: "−", reasons: reasonList(), ok: "Reduce quantity" }).then(r => { if (r) return act("/line", { line_id: l.id, qty: n, reason: r }); });
+  const sentQty = Number(l.sent_qty || 0);
+  // Before sending to Kitchen/Bar (or keeping >= sentQty): edit/remove immediately with NO notes/popup!
+  if (n < 1) {
+    if (sentQty === 0) return act("/line", { line_id: l.id, qty: 0 });
+    return voidLine(l);
+  }
+  if (n < sentQty) {
+    return askReason({ title: "Reduce sent quantity", desc: nm(l) + ": " + l.qty + " → " + n + " (" + sentQty + " already sent to kitchen/bar)", icon: "−", reasons: reasonList(), ok: "Reduce quantity" }).then(r => { if (r) return act("/line", { line_id: l.id, qty: n, reason: r }); });
+  }
   return act("/line", { line_id: l.id, qty: n });
 };
 
