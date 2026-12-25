@@ -1,0 +1,3 @@
+/* Two pages: A4 portrait, page 1 = left page, page 2 = right page (not scaled down) */
+@page{size:210mm 297mm;margin:0}
+@media print{html,body{width:210mm}.bf{display:block;width:210mm;height:auto;overflow:visible}.bf .page{break-inside:avoid}.bf .page.l{break-after:page;border-right:0}.bf .page.r{break-after:avoid}}

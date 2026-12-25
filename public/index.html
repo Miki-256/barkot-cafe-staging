@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>BARKOT CAFE — Specialty Coffee, Kitchen &amp; Roastery</title>
+  <meta name="description" content="Barkot Cafe digital menu — Burgers, Pizza, Ethiopian Breakfast, Specialty Coffee, Fresh Juices &amp; Cakes.">
+  <meta name="theme-color" content="#17120F">
+  <script src="/theme.js"></script>
+  <link rel="icon" href="/favicon.ico">
+  <link rel="icon" type="image/png" sizes="32x32" href="/brand/icon-32.png">
+  <link rel="apple-touch-icon" href="/brand/icon-180.png">
+  <link rel="preload" href="/images/hero-burger.jpg" as="image" fetchpriority="high">
+  <link rel="preload" href="/fonts/cormorant-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/jost-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/app.css">
+  <link rel="stylesheet" href="/menu.css">
+</head>
+<body class="menu-page">
+  <header class="topbar" id="topbar">
+    <a class="brand-mini" href="#top" aria-label="Barkot Cafe home">
+      <img id="toplogo" src="/brand/logo-192.png" alt="" width="34" height="34">
+      <span id="topname">BARKOT CAFE</span>
+    </a>
+    <div class="topbar-r">
+      <div class="lang-seg" role="group" aria-label="Language">
+        <button type="button" data-l="om" lang="om" aria-pressed="false">OM</button>
+        <button type="button" data-l="am" lang="am" aria-pressed="false">አማ</button>
+        <button type="button" data-l="en" lang="en" aria-pressed="true">EN</button>
+      </div>
+      <button type="button" class="theme-toggle" id="themebtn" aria-label="Toggle theme">☾</button>
+    </div>
+  </header>
+
+  <section class="hero hero-burger" id="top">
+    <div class="hero-stage hero-cinema" id="hero-stage" aria-hidden="true">
+      <div class="hero-cinema-parallax" id="hero-cinema-parallax">
+        <div class="hero-cinema-frame" id="hero-cinema-frame">
+          <video class="hero-cinema-video" id="hero-cinema-video" autoplay muted loop playsinline disablepictureinpicture preload="none" poster="/images/hero-burger.jpg" data-src="/images/hero-burger.mp4" tabindex="-1"></video>
+        </div>
+      </div>
+    </div>
+    <div class="hero-vignette" aria-hidden="true"></div>
+    <div class="hero-glow" aria-hidden="true"></div>
+    <div class="hero-hud" id="hero-hud" aria-hidden="true">
+      <span class="hud-pill hud-a"><i></i><b id="hud-a">Sesame brioche</b></span>
+      <span class="hud-pill hud-b"><i></i><b id="hud-b">Aged cheddar</b></span>
+      <span class="hud-pill hud-c"><i></i><b id="hud-c">House copper sauce</b></span>
+    </div>
+    <div class="hero-inner">
+      <div class="hero-copy">
+        <p class="hero-eyebrow" id="eyebrow">Ethiopia · Specialty Cafe &amp; Kitchen</p>
+        <h1 class="hero-title" id="cafe">BARKOT CAFE</h1>
+        <div class="hero-rule" aria-hidden="true"><span></span></div>
+        <p class="hero-tag" id="tag">Signature Burgers · Pizza · Breakfast · Coffee</p>
+        <ul class="hero-chips" id="hero-chips">
+          <li id="chip-brioche">Handcrafted Brioche</li>
+          <li id="chip-sear">Flame-Seared</li>
+          <li id="chip-order">Made to Order</li>
+        </ul>
+        <div class="hero-actions">
+          <a class="btn lg pill hero-cta" href="#menu-main" id="cta-explore">Explore Menu</a>
+          <span class="hero-meta" id="hero-meta"></span>
+        </div>
+      </div>
+    </div>
+    <a class="hero-scroll" id="hero-scroll" href="#menu-main" aria-hidden="true" tabindex="-1"><span class="hero-scroll-line"></span><span id="hero-scroll-label">Scroll</span></a>
+  </section>
+
+  <div class="origin-strip" aria-hidden="true">
+    <div class="origin-track" id="origin-track">
+      <span>Roasted Ethiopian Coffee</span><i>◆</i>
+      <span>Freshly Baked Artisan Pizza</span><i>◆</i>
+      <span>Signature Handcrafted Burgers</span><i>◆</i>
+      <span>Traditional Breakfast</span><i>◆</i>
+      <span>Cold-Pressed Spris &amp; Juices</span><i>◆</i>
+      <span>Roasted Ethiopian Coffee</span><i>◆</i>
+      <span>Freshly Baked Artisan Pizza</span><i>◆</i>
+      <span>Signature Handcrafted Burgers</span><i>◆</i>
+      <span>Traditional Breakfast</span><i>◆</i>
+      <span>Cold-Pressed Spris &amp; Juices</span><i>◆</i>
+    </div>
+  </div>
+
+  <div class="cat-rail-wrap" id="cat-rail-wrap">
+    <div class="cat-rail-inner">
+      <div class="talabat-tools">
+        <div class="msearch">
+          <svg class="msearch-ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+          </svg>
+          <label for="q" class="sr-only" id="qlabel">Search menu</label>
+          <input id="q" type="search" autocomplete="off" placeholder="Search menu…">
+          <button type="button" class="msearch-clear hidden" id="qclear" aria-label="Clear search">×</button>
+        </div>
+        <div class="station-filter" role="group" aria-label="Filter by station">
+          <button type="button" class="sf-btn on" data-st="all" id="sf-all">All</button>
+          <button type="button" class="sf-btn" data-st="kitchen" id="sf-kitchen">Kitchen</button>
+          <button type="button" class="sf-btn" data-st="bar" id="sf-bar">Bar</button>
+        </div>
+      </div>
+      <nav class="cat-nav" id="mnav" aria-label="Menu categories">
+        <span class="cat-pill-ind" id="cat-pill-ind" aria-hidden="true"></span>
+      </nav>
+    </div>
+  </div>
+
+  <section class="sig-band" id="signatures" aria-labelledby="sig-heading">
+    <div class="sig-inner">
+      <header class="sig-head">
+        <div class="sig-head-l">
+          <h2 class="sig-title" id="sig-heading">Most Popular</h2>
+          <p class="sig-lead" id="sig-lead">Customer favorites made fresh to order</p>
+        </div>
+        <div class="sig-arrows" aria-hidden="true">
+          <button type="button" class="sig-arrow" id="sig-prev" tabindex="-1" aria-label="Scroll left">‹</button>
+          <button type="button" class="sig-arrow" id="sig-next" tabindex="-1" aria-label="Scroll right">›</button>
+        </div>
+      </header>
+      <ul class="sig-carousel" id="sig-grid"></ul>
+    </div>
+  </section>
+
+  <main class="mwrap" id="menu-main">
+    <div id="menu"><p class="menu-loading">Loading menu…</p></div>
+  </main>
+
+  <footer class="site-foot">
+    <div class="foot-inner">
+      <div class="foot-col foot-brand-col">
+        <div class="foot-brand">
+          <img id="flogo" src="/brand/logo-192.png" alt="" width="48" height="48">
+          <div>
+            <h2 id="fname">BARKOT CAFE</h2>
+            <p id="ftag" class="foot-tag">Signature Burgers · Pizza · Breakfast · Coffee</p>
+          </div>
+        </div>
+        <p class="foot-story">Freshly prepared burgers, artisan pizza, Ethiopian breakfast, and specialty coffee made to order every day.</p>
+      </div>
+      <div class="foot-col foot-visit-col">
+        <p class="foot-col-h">Visit &amp; Info</p>
+        <p id="faddr" class="foot-meta-line"></p>
+        <p id="fphone" class="foot-meta-line"></p>
+        <p class="foot-meta-line">Open daily · Dine-in &amp; Takeaway</p>
+        <p id="fcur" class="foot-meta-note">All prices in Ethiopian Birr</p>
+      </div>
+      <div class="foot-col foot-portal-col">
+        <p class="foot-col-h">Staff Portals</p>
+        <nav class="foot-staff" aria-label="Staff portals">
+          <a href="/waiter/">Waiter</a>
+          <a href="/kitchen/">Kitchen</a>
+          <a href="/bar/">Bar</a>
+          <a href="/cashier/">Cashier</a>
+          <a href="/admin/">Admin</a>
+        </nav>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span id="fcopy">&copy; 2026 Barkot Cafe</span>
+      <span class="foot-origin">Ethiopia · Made fresh to order</span>
+    </div>
+  </footer>
+
+  <div class="callbar hidden" id="callbar">
+    <a id="calllink" href="#">Call Barkot Cafe</a>
+  </div>
+
+  <div class="sheet-back hidden" id="sheet-back" aria-hidden="true">
+    <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" tabindex="-1"></div>
+  </div>
+
+  <script src="/vendor/motion.js" defer></script>
+  <script src="/common.js" defer></script>
+  <script src="/menu.js" defer></script>
+</body>
+</html>

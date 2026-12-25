@@ -1,0 +1,41 @@
+/* BARKOT CAFE bi-fold print menu: the approved v2 design, scoped under .bf so it can be shown inside the admin editor and on the print page. */
+@font-face{font-family:"Jost";src:url(fonts/jost-normal.woff2) format("woff2");font-weight:100 900}
+@font-face{font-family:"Cormorant Garamond";src:url(fonts/cormorant-italic.woff2) format("woff2");font-weight:300 700;font-style:italic}
+@font-face{font-family:"Noto Serif Ethiopic";src:url(fonts/et-serif.woff2) format("woff2");font-weight:400 700}
+@font-face{font-family:"Noto Sans Ethiopic";src:url(fonts/et-sans-bold.woff2) format("woff2");font-weight:700}
+@font-face{font-family:"Noto Sans Ethiopic";src:url(fonts/et-sans.woff2) format("woff2");font-weight:400 600}
+@font-face{font-family:"Great Vibes";src:url(fonts/greatvibes.woff2) format("woff2")}
+.bf,.bf *{box-sizing:border-box;margin:0;padding:0}
+.bf{--c1:#d4661c;--c2:#a94510;--c3:#7c300a;--price:#a4430c;--cream:#fffaf2;--ink:#1f1b19;--grey:#5c5753;--u:.95;display:flex;width:420mm;height:297mm;overflow:hidden;background:var(--cream);font-family:"Jost","Noto Sans Ethiopic",sans-serif;color:var(--ink);line-height:normal;text-align:left;letter-spacing:normal;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.bf .page{position:relative;width:210mm;height:297mm;flex:none;background:var(--cream);overflow:hidden}
+.bf .page.l{border-right:.2mm solid #eadfce}
+.bf .frame{position:absolute;inset:6mm;border:.3mm solid var(--c1)}.bf .frame::after{content:"";position:absolute;inset:1.3mm;border:.15mm solid rgba(212,102,28,.55)}
+.bf .orn{position:absolute;width:26mm;height:26mm;color:var(--c1)}.bf .orn svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.1;stroke-linecap:round}.bf .orn circle{fill:currentColor;stroke:none}
+.bf .orn.tl{left:4mm;top:4mm}.bf .orn.tr{right:4mm;top:4mm;transform:scaleX(-1)}.bf .orn.bl{left:4mm;bottom:4mm;transform:scaleY(-1)}.bf .orn.br{right:4mm;bottom:4mm;transform:scale(-1,-1)}
+.bf .head{position:absolute;left:30mm;right:30mm;top:11mm;height:34mm;display:flex;align-items:center;gap:6mm}
+.bf .l .head{justify-content:flex-start}.bf .r .head{justify-content:space-between}
+.bf .logo{width:26mm;height:26mm;border-radius:50%;box-shadow:0 0 0 .8mm var(--cream),0 0 0 1.2mm var(--c1);flex:none;display:block}
+.bf .menu-t{font-family:"Great Vibes",cursive;font-size:25mm;line-height:.9;color:var(--c1)}
+.bf .hr{margin-left:auto;text-align:right}
+.bf .nm{font-weight:600;font-size:4.2mm;letter-spacing:1.6mm;color:var(--ink)}
+.bf .tag{font-size:2.8mm;letter-spacing:.8mm;color:var(--c2);text-transform:uppercase;margin-top:1mm;font-weight:500}
+.bf .scanbox{display:flex;align-items:center;gap:5mm}
+.bf .qrcard{width:27mm;height:27mm;padding:2mm;background:#fff;border:.3mm solid var(--c1);border-radius:2.5mm;outline:.2mm solid var(--c1);outline-offset:.9mm;flex:none}.bf .qrcard img{width:100%;height:100%;display:block}
+.bf .sc1{font-weight:600;font-size:4mm;letter-spacing:.5mm;color:var(--c2);text-align:right}.bf .sc2{font-family:"Noto Serif Ethiopic";font-size:3.2mm;color:var(--grey);margin-top:1mm;text-align:right}.bf .sc3{font-family:"Jost";font-size:3.2mm;color:var(--grey);margin-top:1mm;text-align:right}
+.bf .cont{position:absolute;left:15mm;right:15mm;top:44mm;bottom:15mm;column-count:2;column-gap:10mm;column-fill:auto;font-size:calc(var(--u)*1mm)}
+.bf .sec{margin-bottom:3em}
+.bf .sh{break-after:avoid;display:flex;align-items:center;justify-content:space-between;border-bottom:.3mm solid var(--c1);padding-bottom:1mm;margin-bottom:1.4mm}
+.bf .en{font-weight:700;font-size:5em;line-height:1.05}.bf .am{font-family:"Noto Sans Ethiopic";font-weight:700;font-size:2.7em;color:var(--c1);margin-top:.3em}
+.bf .cp{width:9mm;height:9mm;border-radius:50%;object-fit:cover;border:.45mm solid var(--c1);display:block}
+.bf .dish{break-inside:avoid;margin-bottom:1.1em}
+.bf .l1{display:flex;align-items:baseline;gap:1mm}
+.bf .n{font-size:3.1em;font-weight:500;line-height:1.15}
+.bf .dots{flex:1;min-width:3mm;border-bottom:.3mm dotted rgba(212,102,28,.7);transform:translateY(-.7mm)}
+.bf .p{font-size:3.2em;font-weight:700;color:var(--price)}
+.bf .a b{font-weight:600;color:var(--c2)}.bf .a{font-family:"Noto Serif Ethiopic",serif;font-size:2.55em;color:var(--grey);line-height:1.15}
+.bf .d{font-family:"Cormorant Garamond",serif;font-style:italic;font-size:2.7em;line-height:1.08;color:var(--grey)}
+.bf .foot{position:absolute;bottom:9.5mm;left:0;right:0;text-align:center;font-size:2.5mm;letter-spacing:.9mm;color:var(--c2)}
+.bf .vat{position:absolute;right:30mm;bottom:9mm;height:5.8mm;padding:0 4.6mm;display:flex;align-items:center;background:var(--c2);color:var(--cream);border-radius:1.8mm;outline:.25mm solid var(--c1);outline-offset:.75mm;font-weight:600;font-size:2.4mm;letter-spacing:.3mm;text-transform:uppercase;white-space:nowrap}
+.bf .vat::before,.bf .vat::after{content:"";position:absolute;top:50%;width:1.5mm;height:1.5mm;background:var(--c1);transform:translateY(-50%) rotate(45deg);outline:.2mm solid var(--cream)}
+.bf .vat::before{left:-.75mm}.bf .vat::after{right:-.75mm}
+.bf .vat b{font-weight:700;color:#fff}

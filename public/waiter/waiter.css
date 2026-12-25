@@ -1,0 +1,419 @@
+/* BARKOT CAFE — Modern Talabat-Partner Waiter Mobile App */
+body.waiter-app{
+  background:#FAF6F0;
+  color:#1D1714;
+  font-family:var(--sans);
+  --w-bg:#FAF6F0;
+  --w-soft:#F7F2EA;
+  --w-card:#FFFFFF;
+  --w-border:#ECE5DA;
+  --w-text:#1D1714;
+  --w-muted:#6E6259;
+  --w-accent:#C85A17;
+  --w-accent-h:#D9681F;
+  --w-ok:#1F8A4C;
+  --w-ok-bg:#E8F6ED;
+  --w-warn:#B56B07;
+  --w-warn-bg:#FEF3DC;
+  --w-danger:#B42318;
+}
+[data-theme="dark"] body.waiter-app{
+  background:#17120F;
+  color:#F5EEE2;
+  --w-bg:#17120F;
+  --w-soft:#1F1814;
+  --w-card:#221B17;
+  --w-border:#352B24;
+  --w-text:#F5EEE2;
+  --w-muted:#B5A698;
+  --w-accent:#D9681F;
+  --w-accent-h:#E67A34;
+  --w-ok:#3CB96F;
+  --w-ok-bg:rgba(60,185,111,0.16);
+  --w-warn:#F0B14A;
+  --w-warn-bg:rgba(240,177,74,0.16);
+  --w-danger:#F06D5E;
+}
+body.waiter-app .w-main{
+  max-width:1160px;
+  padding:16px clamp(14px,3vw,26px) 104px;
+  min-height:calc(100vh - 58px);
+}
+body.waiter-app .hdr .hidden{display:none}
+body.waiter-app .hdr{
+  background:#17120F;
+  border-bottom:1px solid rgba(255,255,255,0.08);
+  padding:10px clamp(14px,3vw,26px);
+}
+.w-me{
+  font-size:12px;
+  font-weight:600;
+  color:#E6B980;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  max-width:140px;
+}
+
+/* Tactile Modern Rounded PIN Login Card */
+.w-login{
+  max-width:392px;
+  margin:clamp(22px,5vh,52px) auto;
+  padding:clamp(26px,5vw,36px) clamp(20px,4vw,28px);
+  background:var(--w-card);
+  border:1px solid var(--w-border);
+  border-radius:20px;
+  box-shadow:0 12px 34px rgba(23,18,15,0.08);
+  text-align:center;
+}
+.w-login img{
+  width:64px;
+  height:64px;
+  border-radius:50%;
+  border:2px solid var(--w-border);
+  margin-bottom:12px;
+  object-fit:cover;
+}
+.w-login h1{
+  font-family:var(--sans);
+  font-size:24px;
+  font-weight:700;
+  letter-spacing:-.02em;
+  color:var(--w-text);
+  margin-bottom:4px;
+}
+.w-login .sub{
+  color:var(--w-muted);
+  font-size:13.5px;
+  font-weight:500;
+  margin:0 0 18px;
+}
+.w-login label{
+  color:var(--w-muted);
+  font-size:12.5px;
+  font-weight:600;
+  text-align:left;
+  margin:8px 0 5px;
+}
+.w-login select,.w-login input{
+  background:var(--w-soft);
+  border:1px solid var(--w-border);
+  border-radius:12px;
+  color:var(--w-text);
+  min-height:46px;
+  padding:8px 14px;
+  font-size:15px;
+}
+.w-login select:focus,.w-login input:focus{
+  border-color:var(--w-accent);
+  background:var(--w-card);
+  box-shadow:0 0 0 3px rgba(200,90,23,0.14);
+}
+.w-dots{
+  display:flex;
+  justify-content:center;
+  gap:14px;
+  margin:22px 0;
+}
+.w-dot{
+  width:14px;
+  height:14px;
+  border-radius:50%;
+  border:2px solid var(--w-border);
+  background:var(--w-soft);
+  transition:background-color .14s,border-color .14s,transform .14s;
+}
+.w-dot.on{
+  background:var(--w-accent);
+  border-color:var(--w-accent);
+  transform:scale(1.16);
+}
+.w-pad{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:12px;
+  max-width:270px;
+  margin:0 auto;
+}
+.w-key{
+  height:60px;
+  border-radius:16px;
+  border:1px solid var(--w-border);
+  background:var(--w-soft);
+  color:var(--w-text);
+  font-family:var(--sans);
+  font-size:23px;
+  font-weight:600;
+  cursor:pointer;
+  display:grid;
+  place-items:center;
+  box-shadow:0 1px 2px rgba(23,18,15,0.04);
+  transition:background-color .12s,border-color .12s,transform .1s,box-shadow .12s;
+}
+.w-key:hover{
+  background:var(--w-card);
+  border-color:var(--w-accent);
+  box-shadow:0 4px 12px rgba(23,18,15,0.08);
+}
+.w-key:active{
+  transform:scale(.94);
+  background:var(--w-accent);
+  border-color:var(--w-accent);
+  color:#FFFFFF;
+}
+.w-key.fn{
+  font-size:13px;
+  font-weight:600;
+  color:var(--w-muted);
+  background:transparent;
+  border-color:transparent;
+  box-shadow:none;
+}
+.w-key.fn:hover{background:var(--w-soft);color:var(--w-text);border-color:transparent}
+.w-key.go{
+  background:var(--w-accent);
+  border-color:var(--w-accent);
+  color:#FFFFFF;
+  font-size:14px;
+  font-weight:700;
+}
+.w-key.go:hover{background:var(--w-accent-h)}
+.w-login .btn{
+  border-radius:12px;
+  font-size:15px;
+  font-weight:600;
+  min-height:46px;
+}
+
+/* Workspace Panels & Buttons */
+body.waiter-app .w-main .panel,
+body.waiter-app .w-main .w-qcard{
+  background:var(--w-card);
+  border:1px solid var(--w-border);
+  border-radius:16px;
+  color:var(--w-text);
+  box-shadow:0 2px 8px rgba(23,18,15,0.04);
+}
+body.waiter-app .w-main h2,
+body.waiter-app .w-main h3{
+  font-family:var(--sans);
+  color:var(--w-text);
+  font-weight:700;
+  letter-spacing:-.015em;
+}
+body.waiter-app .w-main .hint,
+body.waiter-app .w-main .muted{color:var(--w-muted)}
+body.waiter-app .w-main input,
+body.waiter-app .w-main select,
+body.waiter-app .w-main textarea{
+  background:var(--w-soft);
+  border:1px solid var(--w-border);
+  border-radius:12px;
+  color:var(--w-text);
+}
+body.waiter-app .w-main .btn{border-radius:12px;font-weight:600}
+body.waiter-app .w-main .btn.sec,
+body.waiter-app .w-main .btn.grey{
+  background:var(--w-card);
+  border:1px solid var(--w-border);
+  color:var(--w-text);
+}
+body.waiter-app .w-main .btn.sec:hover,
+body.waiter-app .w-main .btn.grey:hover{border-color:var(--w-accent);color:var(--w-accent)}
+body.waiter-app .w-main .tscroll{border-color:var(--w-border);border-radius:14px;background:var(--w-card)}
+body.waiter-app .w-main th{background:var(--w-soft);color:var(--w-muted);border-bottom-color:var(--w-border)}
+body.waiter-app .w-main td{border-bottom-color:var(--w-border);color:var(--w-text)}
+
+/* Color-Coded Floor Table Cards */
+body.waiter-app .tgrid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(148px,1fr));
+  gap:12px;
+}
+body.waiter-app .tcard{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:5px;
+  min-height:118px;
+  padding:15px 15px 14px;
+  border-radius:16px;
+  border:1px solid var(--w-border);
+  border-top:4px solid #CFC4B6;
+  background:var(--w-card);
+  color:var(--w-text);
+  text-align:left;
+  cursor:pointer;
+  box-shadow:0 2px 8px rgba(23,18,15,0.04);
+  transition:border-color .15s,box-shadow .15s,transform .12s;
+}
+body.waiter-app .tcard:hover{
+  border-color:var(--w-accent-h);
+  box-shadow:0 6px 18px rgba(23,18,15,0.08);
+  transform:translateY(-1px);
+}
+body.waiter-app .tcard:active{transform:scale(.98)}
+body.waiter-app .tcard small{color:var(--w-muted);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+body.waiter-app .tcard b{font-family:var(--sans);font-size:28px;font-weight:700;line-height:1;color:var(--w-text)}
+body.waiter-app .tcard.occ{
+  border-top-color:var(--w-accent);
+  border-color:rgba(200,90,23,0.34);
+  background:linear-gradient(180deg,rgba(200,90,23,0.05),var(--w-card) 55%);
+}
+body.waiter-app .tcard.ready{
+  border-top-color:var(--w-ok);
+  border-color:rgba(31,138,76,0.45);
+  background:linear-gradient(180deg,var(--w-ok-bg),var(--w-card) 60%);
+}
+body.waiter-app .tcard .badge,
+body.waiter-app .tcard .tbadge{border-radius:999px;font-size:11px;font-weight:600}
+
+/* Sticky Emerald Ready-to-Serve Banner */
+.w-ready-banner{
+  position:sticky;
+  top:57px;
+  z-index:45;
+  margin:0 auto;
+  background:#1F8A4C;
+  color:#FFFFFF;
+  padding:12px clamp(14px,3vw,26px);
+  box-shadow:0 8px 22px rgba(31,138,76,0.28);
+}
+.w-rb-inner{max-width:1160px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.w-rb-info{display:flex;flex-direction:column;gap:2px}
+.w-rb-title{font-size:13.5px;font-weight:700;display:flex;align-items:center;gap:8px}
+.w-rb-dot{width:9px;height:9px;border-radius:50%;background:#A5F3B6;animation:wDotPulse 1.1s ease-in-out infinite}
+@keyframes wDotPulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.4);opacity:.55}}
+.w-rb-sub{font-size:13px;opacity:.92}
+.w-rb-acts{display:flex;gap:8px;flex-wrap:wrap}
+.w-rb-acts .btn{min-height:36px;border-radius:999px;font-size:12.5px;font-weight:600;background:rgba(255,255,255,0.18);border-color:rgba(255,255,255,0.45);color:#FFFFFF}
+.w-rb-acts .btn.solid{background:#FFFFFF;color:#1F8A4C;border-color:#FFFFFF}
+
+/* Clean Rounded Bottom Navigation Bar */
+.w-bnav{
+  position:fixed;
+  left:0;
+  right:0;
+  bottom:0;
+  z-index:55;
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  background:var(--w-card);
+  border-top:1px solid var(--w-border);
+  box-shadow:0 -4px 20px rgba(23,18,15,0.06);
+  padding:6px 10px calc(8px + env(safe-area-inset-bottom));
+  gap:6px;
+}
+.w-bnav button{
+  position:relative;
+  border:0;
+  border-radius:12px;
+  background:transparent;
+  color:var(--w-muted);
+  padding:8px 4px;
+  font-size:11.5px;
+  font-weight:600;
+  cursor:pointer;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:3px;
+  transition:color .14s,background-color .14s;
+}
+.w-bnav button.on{
+  background:rgba(200,90,23,0.10);
+  color:var(--w-accent);
+}
+.w-bnav .nav-ic{font-size:18px;line-height:1}
+.w-bnav .nav-badge{
+  position:absolute;
+  top:3px;
+  right:calc(50% - 28px);
+  min-width:19px;
+  height:19px;
+  padding:0 5px;
+  border-radius:999px;
+  background:var(--w-ok);
+  color:#FFFFFF;
+  font-size:10.5px;
+  font-weight:700;
+  display:grid;
+  place-items:center;
+}
+
+/* Ready Queue Cards */
+.w-qcard{
+  border-left:4px solid var(--w-warn);
+  padding:15px 16px;
+  margin-bottom:12px;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+.w-qcard.ready{border-left-color:var(--w-ok);background:linear-gradient(90deg,var(--w-ok-bg),var(--w-card) 45%)}
+.w-qcard.new{border-left-color:var(--w-accent)}
+.w-qcard-h{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.w-qcard-t{font-family:var(--sans);font-size:20px;font-weight:700;color:var(--w-text)}
+
+/* Waiter Order View */
+.w-order-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--w-border)}
+.w-cat-bar{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 0 10px;margin-bottom:12px}
+.w-cat-bar::-webkit-scrollbar{display:none}
+.w-cat-bar .chip{
+  flex:none;
+  white-space:nowrap;
+  border-radius:999px;
+  border:1px solid var(--w-border);
+  background:var(--w-card);
+  color:var(--w-muted);
+  padding:7px 14px;
+  font-size:13px;
+  font-weight:600;
+  cursor:pointer;
+}
+.w-cat-bar .chip.on{background:var(--w-accent);color:#FFFFFF;border-color:var(--w-accent)}
+body.waiter-app .pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:12px}
+body.waiter-app .pitem{
+  background:var(--w-card);
+  border:1px solid var(--w-border);
+  border-radius:14px;
+  color:var(--w-text);
+  overflow:hidden;
+  box-shadow:0 1px 4px rgba(23,18,15,0.04);
+}
+body.waiter-app .pitem:hover{border-color:var(--w-accent-h)}
+body.waiter-app .pitem-ph{background:var(--w-soft);color:var(--w-accent)}
+body.waiter-app .pitem-p{color:var(--w-accent)}
+body.waiter-app .bline{border-bottom-color:var(--w-border)}
+body.waiter-app .totbox{border-top-color:var(--w-border)}
+body.waiter-app .totrow{color:var(--w-muted)}
+body.waiter-app .totrow.grand{color:var(--w-text)}
+.w-pay-methods{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:10px 0 14px}
+.w-pm{
+  padding:13px;
+  border-radius:12px;
+  border:1px solid var(--w-border);
+  background:var(--w-soft);
+  color:var(--w-text);
+  font-size:13.5px;
+  font-weight:600;
+  cursor:pointer;
+  text-align:center;
+}
+.w-pm.on{background:var(--w-accent);color:#FFFFFF;border-color:var(--w-accent)}
+.w-quick-cash{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+.w-change-box{padding:12px;border-radius:12px;background:var(--w-ok-bg);border:1px solid rgba(31,138,76,0.3);color:var(--w-ok);font-weight:700;font-size:16px;text-align:center;margin-top:8px}
+.w-tfilter{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.w-tfilter .btn{font-size:13px;border-radius:999px;min-height:36px;padding:0 14px}
+.w-mine-tag{font-size:11px;font-weight:700;color:var(--w-accent)}
+
+@media(max-width:560px){
+  .w-me{max-width:86px}
+  .w-ready-banner{top:53px}
+}
+@media(max-width:480px){
+  .w-me{display:none}
+  .waiter-app .hdr h1{font-size:17px}
+  body.waiter-app .tgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}

@@ -1,0 +1,946 @@
+{
+ "currency": "ETB",
+ "sections": [
+  {
+   "slug": "burger",
+   "name_om": "Bargaarii",
+   "name_am": "በርገር",
+   "name_en": "Burger",
+   "sort": 10
+  },
+  {
+   "slug": "sandwich",
+   "name_om": "Saandiwiichii",
+   "name_am": "ሳንዱች",
+   "name_en": "Sandwich",
+   "sort": 20
+  },
+  {
+   "slug": "pizza",
+   "name_om": "Piizaa",
+   "name_am": "ፒዛ",
+   "name_en": "Pizza",
+   "sort": 30
+  },
+  {
+   "slug": "cake",
+   "name_om": "keekii",
+   "name_am": "ኬክ",
+   "name_en": "Cake",
+   "sort": 40
+  },
+  {
+   "slug": "drinks",
+   "name_om": "Bishaanif Dhgaati Lallafaa",
+   "name_am": "ውሃእና ለስላሳ መጠጦች",
+   "name_en": "Water and soft drinks",
+   "sort": 50
+  },
+  {
+   "slug": "addons",
+   "name_om": "Dabalata",
+   "name_am": "ጭማሪ",
+   "name_en": "Add-ons",
+   "sort": 60
+  },
+  {
+   "slug": "juice",
+   "name_om": "Juusii",
+   "name_am": "ጁስ",
+   "name_en": "Juice",
+   "sort": 70
+  },
+  {
+   "slug": "breakfast",
+   "name_om": "Ciree",
+   "name_am": "ቁርስ",
+   "name_en": "Breakfast",
+   "sort": 80
+  },
+  {
+   "slug": "meat",
+   "name_om": "NyaataSoomaa",
+   "name_am": "የፍስክ ምግብ",
+   "name_en": "Meat foods",
+   "sort": 90
+  },
+  {
+   "slug": "fasting",
+   "name_om": "NyaataHinSoomamnee",
+   "name_am": "የፆም ምግብ",
+   "name_en": "Fasting foods",
+   "sort": 100
+  },
+  {
+   "slug": "hot",
+   "name_om": "DhugaatiHo'aa",
+   "name_am": "ትኩስነገር",
+   "name_en": "Hot drinks",
+   "sort": 110
+  }
+ ],
+ "items": [
+  {
+   "name_om": "Bargaarii Ispeshalii Baarkoot",
+   "name_am": "ባርኮት እስፔሻል በርገር",
+   "name_en": "Barkot special burger",
+   "price": 880,
+   "section": "burger",
+   "description_en": "double Meet, Mayonnaise, Cheeses, Ham, egg, vegetables, with Chips",
+   "photo": "d-image1.jpg",
+   "sort": 10
+  },
+  {
+   "name_om": "Bargaarii Ispeeshaalii",
+   "name_am": "እስፔሻል  በርገር",
+   "name_en": "Special burger",
+   "price": 750,
+   "section": "burger",
+   "description_en": "Meet, Cheeses, Mayonnaise, Ham, egg, vegetables, with Chips",
+   "photo": "",
+   "sort": 20
+  },
+  {
+   "name_om": "Bargaarii chiizi",
+   "name_am": "ቺዝበርገር",
+   "name_en": "Cheese burger",
+   "price": 640,
+   "section": "burger",
+   "description_en": "Beef, Mayonnaise, Cheeses, egg, vegetables, with Chips",
+   "photo": "",
+   "sort": 30
+  },
+  {
+   "name_om": "Bargaarii Biifi",
+   "name_am": "ቢፍበርገር",
+   "name_en": "Biff burger",
+   "price": 560,
+   "section": "burger",
+   "description_en": "Beef, Mayonnaise, egg, vegetables, with Chips",
+   "photo": "",
+   "sort": 40
+  },
+  {
+   "name_om": "Roolii Foonii",
+   "name_am": "ስጋ ሮል",
+   "name_en": "Meet roll",
+   "price": 550,
+   "section": "burger",
+   "description_en": "fried meet, Pita, vegetables",
+   "photo": "",
+   "sort": 50
+  },
+  {
+   "name_om": "Roolii Tuunaa",
+   "name_am": "ቱና ሮል",
+   "name_en": "Tuna roll",
+   "price": 580,
+   "section": "burger",
+   "description_en": "Pita, tuna, vegetables",
+   "photo": "",
+   "sort": 60
+  },
+  {
+   "name_om": "Roolii Kuduraa",
+   "name_am": "አትክልት ሮል",
+   "name_en": "vegetables roll",
+   "price": 520,
+   "section": "burger",
+   "description_en": "Pita, vegetables",
+   "photo": "",
+   "sort": 70
+  },
+  {
+   "name_om": "Saandiwiichii kilebii",
+   "name_am": "ክለብ ሳንዱች",
+   "name_en": "Club sandwich",
+   "price": 880,
+   "section": "sandwich",
+   "description_en": "Meet, Mayonnaise, onion, egg, Chil, with Chips",
+   "photo": "d-image4.jpg",
+   "sort": 80
+  },
+  {
+   "name_om": "Sandiwichii Tuunaa",
+   "name_am": "ቱና ሳንዱች",
+   "name_en": "Tuna sandwich",
+   "price": 540,
+   "section": "sandwich",
+   "description_en": "Tuna, Mayonnaise with Chips",
+   "photo": "",
+   "sort": 90
+  },
+  {
+   "name_om": "Sandiwiichii Kuduraa",
+   "name_am": "አትክልት ሳንዱች",
+   "name_en": "Vegetable sandwich",
+   "price": 460,
+   "section": "sandwich",
+   "description_en": "Vegetables, with Chips",
+   "photo": "",
+   "sort": 100
+  },
+  {
+   "name_om": "Chiipsii",
+   "name_am": "ችፕስ",
+   "name_en": "Chips",
+   "price": 320,
+   "section": "sandwich",
+   "description_en": "",
+   "photo": "d-image5.jpg",
+   "sort": 110
+  },
+  {
+   "name_om": "Piizaa Ispeeshaalii",
+   "name_am": "እስፔሻል ፒዛ",
+   "name_en": "Special pizza",
+   "price": 940,
+   "section": "pizza",
+   "description_en": "Tomato souse, Mozzarella cheeses, meet, tuna, vegetables, Olive, egg",
+   "photo": "",
+   "sort": 120
+  },
+  {
+   "name_om": "Tuunaa Chiis Pizaadhan",
+   "name_am": "ቱና በቺዝ ፒዛ",
+   "name_en": "Tuna by cheese pizza",
+   "price": 840,
+   "section": "pizza",
+   "description_en": "Tomato souse, Mozzarella cheeses, tuna, vegetables, Olive, garlic, oregano",
+   "photo": "",
+   "sort": 130
+  },
+  {
+   "name_om": "PiizaaBiifii",
+   "name_am": "ቢፍ ፒዛ",
+   "name_en": "Biff pizza",
+   "price": 860,
+   "section": "pizza",
+   "description_en": "Tomato souse, Mozzarella cheeses, Onion, garlic, oregano",
+   "photo": "",
+   "sort": 140
+  },
+  {
+   "name_om": "PiizaaMaggaarrat",
+   "name_am": "ማርጋሪታ ፒዛ",
+   "name_en": "Margarita pizza",
+   "price": 820,
+   "section": "pizza",
+   "description_en": "Tomato souse, Mozzarella cheeses, Tomato, Olive, oregano",
+   "photo": "",
+   "sort": 150
+  },
+  {
+   "name_om": "ChiisPiizaaKuduraan",
+   "name_am": "አትክልት በቺዝ ፒዛ",
+   "name_en": "Vegetable by cheese pizza",
+   "price": 820,
+   "section": "pizza",
+   "description_en": "Tomato souse, Mozzarella cheeses, vegetable, Olive, oregano",
+   "photo": "d-image8.jpg",
+   "sort": 160
+  },
+  {
+   "name_om": "TuunaaPiizaaKuduraan",
+   "name_am": "አትክልት ፒዛ በቱና",
+   "name_en": "Vegetable by Tuna pizza",
+   "price": 840,
+   "section": "pizza",
+   "description_en": "Tomato souse, tuna, friedvegetable, oregano",
+   "photo": "",
+   "sort": 170
+  },
+  {
+   "name_om": "PiizaaKuduraa",
+   "name_am": "አትክልት ፒዛ",
+   "name_en": "Vegetable pizza",
+   "price": 760,
+   "section": "pizza",
+   "description_en": "Tomto souse, fried vegetable, garlic, oregano",
+   "photo": "d-image7.jpg",
+   "sort": 180
+  },
+  {
+   "name_om": "Bonboliinoo",
+   "name_am": "ቦንቦሊኖ",
+   "name_en": "Doughnut",
+   "price": 90,
+   "section": "cake",
+   "description_en": "",
+   "photo": "d-image9.jpg",
+   "sort": 190
+  },
+  {
+   "name_om": "Doonaatii",
+   "name_am": "ዶናት",
+   "name_en": "doughnut",
+   "price": 120,
+   "section": "cake",
+   "description_en": "",
+   "photo": "d-image9.jpg",
+   "sort": 200
+  },
+  {
+   "name_om": "KeekiiMuramaa",
+   "name_am": "ተቆራጭ",
+   "name_en": "Dry cake",
+   "price": 120,
+   "section": "cake",
+   "description_en": "",
+   "photo": "",
+   "sort": 210
+  },
+  {
+   "name_om": "KeekiiKireemi",
+   "name_am": "ክሬምኬክ",
+   "name_en": "Tart",
+   "price": 200,
+   "section": "cake",
+   "description_en": "",
+   "photo": "",
+   "sort": 220
+  },
+  {
+   "name_om": "Chokoleetii",
+   "name_am": "ቸኮሌትኬክ",
+   "name_en": "chekolet",
+   "price": 240,
+   "section": "cake",
+   "description_en": "",
+   "photo": "",
+   "sort": 230
+  },
+  {
+   "name_om": "KeekiiKarameellaa",
+   "name_am": "ካራሜልኬክ",
+   "name_en": "caramel",
+   "price": 240,
+   "section": "cake",
+   "description_en": "",
+   "photo": "",
+   "sort": 240
+  },
+  {
+   "name_om": "KeekiiIstiroobarii",
+   "name_am": "እስትሮብሪኬክ",
+   "name_en": "strawberry",
+   "price": 240,
+   "section": "cake",
+   "description_en": "",
+   "photo": "",
+   "sort": 250
+  },
+  {
+   "name_om": "Baqilaavaa",
+   "name_am": "ባቅላቫ",
+   "name_en": "Baklava",
+   "price": 240,
+   "section": "cake",
+   "description_en": "",
+   "photo": "d-image13.jpg",
+   "sort": 260
+  },
+  {
+   "name_om": "Tortaa 1kg",
+   "name_am": "ቶርታ 1ኪግ",
+   "name_en": "Torta 1kg",
+   "price": 1800,
+   "section": "cake",
+   "description_en": "",
+   "photo": "d-image12.jpg",
+   "sort": 270
+  },
+  {
+   "name_om": "Tortaa",
+   "name_am": "ቶርታ 11/2ኪ.ግ",
+   "name_en": "Torta11/2kg",
+   "price": 2400,
+   "section": "cake",
+   "description_en": "",
+   "photo": "d-image12.jpg",
+   "sort": 280
+  },
+  {
+   "name_om": "Tortaa 2kg",
+   "name_am": "ቶርታ 2 ኪግ",
+   "name_en": "Torta 2kg",
+   "price": 3600,
+   "section": "cake",
+   "description_en": "",
+   "price_doc": 360,
+   "price_note": "Doc printed 360 (typo); set to 3600 on owner instruction. Please confirm.",
+   "photo": "d-image12.jpg",
+   "sort": 290
+  },
+  {
+   "name_om": "Nigusuu",
+   "name_am": "ንጉስ / ስንቅ",
+   "name_en": "Nigus",
+   "price": 150,
+   "section": "drinks",
+   "description_en": "",
+   "photo": "",
+   "sort": 300
+  },
+  {
+   "name_om": "Lallaafaa",
+   "name_am": "ለስላሳ",
+   "name_en": "Soft drinks",
+   "price": 110,
+   "section": "drinks",
+   "description_en": "",
+   "photo": "d-image14.jpg",
+   "sort": 310
+  },
+  {
+   "name_om": "Bishaan 1L",
+   "name_am": "ውሃ1ሊ",
+   "name_en": "Water1L",
+   "price": 70,
+   "section": "drinks",
+   "description_en": "",
+   "photo": "",
+   "sort": 320
+  },
+  {
+   "name_om": "Bishaan",
+   "name_am": "ው1/2ሊ",
+   "name_en": "Water1/2L",
+   "price": 60,
+   "section": "drinks",
+   "description_en": "",
+   "photo": "",
+   "sort": 330
+  },
+  {
+   "section": "addons",
+   "name_om": "Chiizii",
+   "name_am": "ቺዝ",
+   "name_en": "cheese",
+   "description_en": "",
+   "price": 180,
+   "photo": "",
+   "sort": 340
+  },
+  {
+   "section": "addons",
+   "name_om": "Bargarii fi Piizaa",
+   "name_am": "የበርገር/የፒዛ",
+   "name_en": "Takeaway container - burger/pizza",
+   "description_en": "",
+   "price": 50,
+   "photo": "",
+   "sort": 350
+  },
+  {
+   "section": "addons",
+   "name_om": "Mayoonizi",
+   "name_am": "ማዮናይዝ",
+   "name_en": "Mayonnaise",
+   "description_en": "",
+   "price": 100,
+   "photo": "",
+   "sort": 360
+  },
+  {
+   "section": "addons",
+   "name_om": "WaanHo’aa",
+   "name_am": "የትኩስነገር",
+   "name_en": "Takeaway container - hot thing",
+   "description_en": "",
+   "price": 20,
+   "photo": "",
+   "sort": 370
+  },
+  {
+   "section": "addons",
+   "name_om": "Damma",
+   "name_am": "ማር",
+   "name_en": "honey",
+   "description_en": "",
+   "price": 70,
+   "photo": "",
+   "sort": 380
+  },
+  {
+   "section": "addons",
+   "name_om": "kanJuusii",
+   "name_am": "የጁስቴካዌ",
+   "name_en": "Takeaway container - juice",
+   "description_en": "",
+   "price": 20,
+   "photo": "",
+   "sort": 390
+  },
+  {
+   "section": "addons",
+   "name_om": "Daabboo",
+   "name_am": "ዳቦ",
+   "name_en": "Bread",
+   "description_en": "",
+   "price": 50,
+   "photo": "",
+   "sort": 400
+  },
+  {
+   "section": "addons",
+   "name_om": "Biddeen",
+   "name_am": "እንጀራ",
+   "name_en": "Enjera",
+   "description_en": "",
+   "price": 50,
+   "photo": "",
+   "sort": 410
+  },
+  {
+   "name_om": "JuusiiMakaaIspeeshalii",
+   "name_am": "ስፔሻልሼክጁስ",
+   "name_en": "special Shake Juice",
+   "price": 380,
+   "section": "juice",
+   "description_en": "",
+   "photo": "",
+   "sort": 420
+  },
+  {
+   "name_om": "JuusiiMakaaISmuzii",
+   "name_am": "ስሙዚ ሼክ ጁስ",
+   "name_en": "Smuzi Shake Juice",
+   "price": 330,
+   "section": "juice",
+   "description_en": "",
+   "photo": "",
+   "sort": 430
+  },
+  {
+   "name_om": "JuusiiMakaa",
+   "name_am": "ሚክስድ ሼክ ጁስ",
+   "name_en": "Mixed Shake Juice",
+   "price": 350,
+   "section": "juice",
+   "description_en": "",
+   "photo": "",
+   "sort": 440
+  },
+  {
+   "name_om": "Juusii Makaa Mi’aawwa",
+   "name_am": "ስዊትሼክጁስ",
+   "name_en": "Sweet Shake Juice",
+   "price": 330,
+   "section": "juice",
+   "description_en": "",
+   "photo": "",
+   "sort": 450
+  },
+  {
+   "name_om": "Juusii Makaa Chokoleeti",
+   "name_am": "ቸኮሌት ሼክ ጁስ",
+   "name_en": "Chocolate Shake Juice",
+   "price": 450,
+   "section": "juice",
+   "description_en": "",
+   "photo": "",
+   "sort": 460
+  },
+  {
+   "name_om": "IstiroobeeriJuusii",
+   "name_am": "እስትሮበሪ ሼክ ጁስ",
+   "name_en": "Strawberry Shake Juice",
+   "price": 340,
+   "section": "juice",
+   "description_en": "",
+   "photo": "",
+   "sort": 470
+  },
+  {
+   "name_om": "Ispeerii Juusii",
+   "name_am": "እስፕሪስ",
+   "name_en": "Sprees Juice",
+   "price": 300,
+   "section": "juice",
+   "description_en": "",
+   "photo": "",
+   "sort": 480
+  },
+  {
+   "name_om": "Juusii Maangoo",
+   "name_am": "ማንጎ ጁስ",
+   "name_en": "Mango Juice",
+   "price": 320,
+   "section": "juice",
+   "description_en": "",
+   "photo": "",
+   "sort": 490
+  },
+  {
+   "name_om": "Juusii Pappayya",
+   "name_am": "ፓፓያ ጁስ",
+   "name_en": "Papaya Juice",
+   "price": 260,
+   "section": "juice",
+   "description_en": "",
+   "photo": "",
+   "sort": 500
+  },
+  {
+   "name_om": "Juusii Avokaado",
+   "name_am": "አቩካዶ ጁስ",
+   "name_en": "Avocado Juice",
+   "price": 280,
+   "section": "juice",
+   "description_en": "",
+   "photo": "",
+   "sort": 510
+  },
+  {
+   "name_om": "Faxiraa Ispeeshaalii",
+   "name_am": "ስፔሻልፈጢራ",
+   "name_en": "specialfetira",
+   "price": 380,
+   "section": "breakfast",
+   "description_en": "",
+   "photo": "",
+   "sort": 520
+  },
+  {
+   "name_om": "Killee Silsii",
+   "name_am": "እንቁላልስልስ",
+   "name_en": "Egg souse",
+   "price": 360,
+   "section": "breakfast",
+   "description_en": "",
+   "photo": "",
+   "sort": 530
+  },
+  {
+   "name_om": "Ispeeshalii Cacabsaa",
+   "name_am": "ስፔሻልጨጨብሳ",
+   "name_en": "specialchechebsa",
+   "price": 360,
+   "section": "breakfast",
+   "description_en": "",
+   "photo": "",
+   "sort": 540
+  },
+  {
+   "name_om": "Firfiri Killee",
+   "name_am": "እንቁላልፍርፍረ",
+   "name_en": "Egg firer",
+   "price": 320,
+   "section": "breakfast",
+   "description_en": "",
+   "photo": "",
+   "sort": 550
+  },
+  {
+   "name_om": "Caccabsaa Dhadhaan",
+   "name_am": "ጨጨብሳበቂቤ",
+   "name_en": "chechebsa with butter",
+   "price": 310,
+   "section": "breakfast",
+   "description_en": "",
+   "photo": "",
+   "sort": 560
+  },
+  {
+   "name_om": "Faxiraa",
+   "name_am": "ፈጢራበማር",
+   "name_en": "Fetira",
+   "price": 340,
+   "section": "breakfast",
+   "description_en": "",
+   "photo": "",
+   "sort": 570
+  },
+  {
+   "name_om": "Caccabsaa",
+   "name_am": "ጨጨብሳ",
+   "name_en": "chechebsa",
+   "price": 290,
+   "section": "breakfast",
+   "description_en": "",
+   "photo": "",
+   "sort": 580
+  },
+  {
+   "name_om": "Firfirii Biddeenii",
+   "name_am": "እንጀራ ፍርፍር",
+   "name_en": "Firfer",
+   "price": 290,
+   "section": "breakfast",
+   "description_en": "",
+   "photo": "",
+   "sort": 590
+  },
+  {
+   "name_om": "Saandiwiichii Killeen",
+   "name_am": "እንቁላል ሳንዱች",
+   "name_en": "Egg sandwich",
+   "price": 390,
+   "section": "breakfast",
+   "description_en": "",
+   "photo": "",
+   "sort": 600
+  },
+  {
+   "name_om": "Killeen Avokaado",
+   "name_am": "እንቁላል በአቩካዶ",
+   "name_en": "egg with avocado",
+   "price": 320,
+   "section": "breakfast",
+   "description_en": "",
+   "photo": "",
+   "sort": 610
+  },
+  {
+   "name_om": "Xibsii",
+   "name_am": "ጥብስ",
+   "name_en": "Tibes",
+   "price": 480,
+   "section": "meat",
+   "description_en": "",
+   "photo": "d-image21.jpg",
+   "sort": 620
+  },
+  {
+   "name_om": "FirfiriiQoonxaan",
+   "name_am": "ቋንጣ ፍርፍር",
+   "name_en": "Kuantafirfer",
+   "price": 460,
+   "section": "meat",
+   "description_en": "",
+   "photo": "",
+   "sort": 630
+  },
+  {
+   "name_om": "FirfiriiFooniin",
+   "name_am": "ስጋ ፍርፍር",
+   "name_en": "sigafirfer",
+   "price": 540,
+   "section": "meat",
+   "description_en": "",
+   "photo": "",
+   "sort": 640
+  },
+  {
+   "name_om": "PaastaaFooniin",
+   "name_am": "ፓስታ በስጋ",
+   "name_en": "Pasta by Meat",
+   "price": 440,
+   "section": "meat",
+   "description_en": "",
+   "photo": "",
+   "sort": 650
+  },
+  {
+   "name_om": "KilleeFooniin",
+   "name_am": "እንቁላል በስጋ",
+   "name_en": "Egg by meat",
+   "price": 440,
+   "section": "meat",
+   "description_en": "",
+   "photo": "",
+   "sort": 660
+  },
+  {
+   "name_om": "Tagaabinoo",
+   "name_am": "ተጋቢኖ",
+   "name_en": "Tegabino",
+   "price": 340,
+   "section": "fasting",
+   "description_en": "",
+   "photo": "d-image24.jpg",
+   "sort": 670
+  },
+  {
+   "name_om": "Shiroo",
+   "name_am": "ሽሮ",
+   "name_en": "Shiro",
+   "price": 290,
+   "section": "fasting",
+   "description_en": "",
+   "photo": "",
+   "sort": 680
+  },
+  {
+   "name_om": "Paastaasugoon",
+   "name_am": "ፓስታበ ሱጎ",
+   "name_en": "Pasta by sauce",
+   "price": 340,
+   "section": "fasting",
+   "description_en": "",
+   "photo": "",
+   "sort": 690
+  },
+  {
+   "name_om": "PaastaKuduraan",
+   "name_am": "ፓስታ በአትክልት",
+   "name_en": "Pasta by Vegetable",
+   "price": 380,
+   "section": "fasting",
+   "description_en": "",
+   "photo": "",
+   "sort": 700
+  },
+  {
+   "name_om": "PaastaKuduraankilleen",
+   "name_am": "ፓስታ በአትክልት በእንቁላል",
+   "name_en": "Pasta by Vegetable with Egg",
+   "price": 420,
+   "section": "fasting",
+   "description_en": "",
+   "photo": "",
+   "sort": 710
+  },
+  {
+   "name_om": "MakaayittooDabilii",
+   "name_am": "ደብል ማኪያቶ",
+   "name_en": "DoubleMacchiato",
+   "price": 240,
+   "section": "hot",
+   "description_en": "",
+   "photo": "",
+   "sort": 720
+  },
+  {
+   "name_om": "Makaayitoo",
+   "name_am": "ማኪያቶ",
+   "name_en": "Macchiato",
+   "price": 130,
+   "section": "hot",
+   "description_en": "",
+   "photo": "d-image28.jpg",
+   "sort": 730
+  },
+  {
+   "name_om": "ShayiiIspeeshaalii",
+   "name_am": "እስፔሻል ሻይ",
+   "name_en": "special tea",
+   "price": 220,
+   "section": "hot",
+   "description_en": "",
+   "photo": "",
+   "sort": 740
+  },
+  {
+   "name_om": "Kaappichoonii",
+   "name_am": "ካፑቹኖ",
+   "name_en": "Capuchino",
+   "price": 220,
+   "section": "hot",
+   "description_en": "",
+   "photo": "",
+   "sort": 750
+  },
+  {
+   "name_om": "ShayiiFuduraan",
+   "name_am": "ፍራፍሬ ሻይ",
+   "name_en": "Fruits tea",
+   "price": 160,
+   "section": "hot",
+   "description_en": "",
+   "photo": "",
+   "sort": 760
+  },
+  {
+   "name_om": "Lawuzii",
+   "name_am": "ለውዝ",
+   "name_en": "Nut",
+   "price": 140,
+   "section": "hot",
+   "description_en": "",
+   "photo": "",
+   "sort": 770
+  },
+  {
+   "name_om": "Aannan",
+   "name_am": "ውተት",
+   "name_en": "Milk",
+   "price": 140,
+   "section": "hot",
+   "description_en": "",
+   "photo": "",
+   "sort": 780
+  },
+  {
+   "name_om": "AannaniiLawuziin",
+   "name_am": "ውተት በለውዝ",
+   "name_en": "Kesher by Nut",
+   "price": 180,
+   "section": "hot",
+   "description_en": "",
+   "photo": "",
+   "sort": 790
+  },
+  {
+   "name_om": "QaashiraLawuziin",
+   "name_am": "ቀሽር በለውዝ",
+   "name_en": "Kesher by Nut",
+   "price": 150,
+   "section": "hot",
+   "description_en": "",
+   "photo": "",
+   "sort": 800
+  },
+  {
+   "name_om": "Ispireesii",
+   "name_am": "እስፕሪስ",
+   "name_en": "Sprees",
+   "price": 90,
+   "section": "hot",
+   "description_en": "",
+   "photo": "",
+   "sort": 810
+  },
+  {
+   "name_om": "Buna",
+   "name_am": "ቡና",
+   "name_en": "Coffee",
+   "price": 90,
+   "section": "hot",
+   "description_en": "",
+   "photo": "",
+   "sort": 820
+  },
+  {
+   "name_om": "ShayiiXoosanyii",
+   "name_am": "ጦስኝ ሻይ",
+   "name_en": "Thyme tea",
+   "price": 90,
+   "section": "hot",
+   "description_en": "",
+   "photo": "",
+   "sort": 830
+  },
+  {
+   "name_om": "Shayiiqaashiraa",
+   "name_am": "ቀሽር ሻይ",
+   "name_en": "Kesher tea",
+   "price": 90,
+   "section": "hot",
+   "description_en": "",
+   "photo": "",
+   "sort": 840
+  },
+  {
+   "name_om": "ShayiiLoomii",
+   "name_am": "ሎሚ ሻይ",
+   "name_en": "Lemon Tea",
+   "price": 90,
+   "section": "hot",
+   "description_en": "",
+   "photo": "",
+   "sort": 850
+  },
+  {
+   "name_om": "Shayii",
+   "name_am": "ሻይ",
+   "name_en": "Tea",
+   "price": 50,
+   "section": "hot",
+   "description_en": "",
+   "photo": "d-image27.jpg",
+   "sort": 860
+  }
+ ]
+}

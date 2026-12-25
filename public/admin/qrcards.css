@@ -1,0 +1,115 @@
+/* Admin → Menu QR: poster (A5/A4) + table cards. 1em = 1mm at design size (A5 poster 148x210, table card A6 105x148);
+   each wrapper is a size container so the same CSS scales on screen and prints exactly in mm. */
+@font-face{font-family:"Cormorant Garamond";src:url(/admin/bifold/fonts/cormorant-normal.woff2) format("woff2");font-weight:300 700;font-style:normal}
+.qx{--c1:#d4661c;--c2:#a94510;--cream:#fffaf2;--ink:#1f1b19;--grey:#5c5753}
+.qx .qx-segs{display:flex;gap:.35rem;background:var(--paper);padding:.25rem;border-radius:12px;margin:.4rem 0 .8rem;flex-wrap:wrap}
+.qx .qx-seg{flex:1 1 40%;appearance:none;border:0;background:transparent;padding:.6rem .5rem;border-radius:9px;font:inherit;font-weight:700;font-size:.85rem;cursor:pointer;color:var(--muted)}
+.qx .qx-seg.on{background:var(--white);color:var(--copper-d);box-shadow:0 1px 4px rgba(0,0,0,.1)}
+.qx[data-m=poster] .qx-cards,.qx[data-m=cards] .qx-poster{display:none}
+.qx-poster{display:flex;justify-content:center;padding:.4rem 0 1.2rem}
+.qp-wrap{container-type:inline-size;width:min(100%,560px);flex:none}
+.qp-wrap.a4{width:min(100%,640px)}
+.qp-wrap .qp{font-size:calc(100cqw/148)}
+.qc-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:1.1rem;justify-items:center;padding:.4rem 0 1.2rem}
+.qc-sheet{display:contents}
+.tc-wrap{container-type:inline-size;width:min(100%,330px);position:relative}
+.tc-wrap .qp{font-size:calc(100cqw/105)}
+.qx-x{position:absolute;top:6px;right:6px;z-index:5;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:#fff;color:#a94510;cursor:pointer;font-size:14px;line-height:1}
+.qx-x:hover{background:#a94510;color:#fff}
+/* ---- the artwork ---- */
+.qp{position:relative;overflow:hidden;background:var(--cream);color:var(--ink);font-family:"Jost","Noto Sans Ethiopic",sans-serif;line-height:1.1;text-align:center;box-shadow:0 .5em 2em rgba(120,50,10,.22);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.qp *{box-sizing:border-box;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.qp.poster{width:148em;height:210em}
+.qp.tcard{width:105em;height:148em}
+.qp-frame{position:absolute;inset:6em;border:.3em solid var(--c1);z-index:4;pointer-events:none}
+.qp-frame::after{content:"";position:absolute;inset:1.3em;border:.15em solid rgba(212,102,28,.55)}
+.qp-orn{position:absolute;width:24em;height:24em;color:var(--c1);z-index:5;pointer-events:none}
+.qp-orn svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.1;stroke-linecap:round}.qp-orn circle{fill:currentColor;stroke:none}
+.qp-orn.tl{left:4em;top:4em}.qp-orn.tr{right:4em;top:4em;transform:scaleX(-1)}.qp-orn.bl{left:4em;bottom:4em;transform:scaleY(-1)}.qp-orn.br{right:4em;bottom:4em;transform:scale(-1,-1)}
+.tcard .qp-orn{width:17em;height:17em;left:auto}.tcard .qp-orn.tl{left:4em}.tcard .qp-orn.tr{right:4em}.tcard .qp-orn.bl{left:4em}.tcard .qp-orn.br{right:4em}
+.tcard .qp-frame{inset:5em}.tcard .qp-frame::after{inset:1.1em}.tcard .qp-orn.tl,.tcard .qp-orn.tr{top:3em}.tcard .qp-orn.bl,.tcard .qp-orn.br{bottom:3em}
+/* photos: polaroid-style prints, tilted, in a strip at top and bottom */
+.qp-ph{position:absolute;background:#fff;padding:1.1em;box-shadow:0 .3em .9em rgba(90,35,5,.35);z-index:2}
+.qp-ph img{display:block;width:100%;height:100%;object-fit:cover}
+.poster .p1{left:13em;top:13em;transform:rotate(-3deg)}.poster .p2{left:42em;top:15.5em;transform:rotate(2.5deg)}.poster .p3{left:73em;top:13em;transform:rotate(-2deg)}.poster .p4{left:103em;top:15.5em;transform:rotate(3deg)}
+.poster .qp-ph{width:30em;height:28.5em}
+.poster .p5{left:13em;top:171.5em;transform:rotate(2.5deg)}.poster .p6{left:42em;top:169.5em;transform:rotate(-2.5deg)}.poster .p7{left:73em;top:171.5em;transform:rotate(2deg)}.poster .p8{left:103em;top:169.5em;transform:rotate(-3deg)}
+.tcard .qp-ph{width:21em;height:23em;padding:.8em}
+.tcard .p1{left:11em;top:10em;transform:rotate(-3deg)}.tcard .p2{left:31em;top:12em;transform:rotate(2.5deg)}.tcard .p3{left:52em;top:10em;transform:rotate(-2deg)}.tcard .p4{left:72em;top:12em;transform:rotate(3deg)}
+.qp-logo{position:absolute;left:50%;border-radius:50%;background:var(--cream);z-index:3;display:block;object-fit:cover}
+.poster .qp-logo{width:28em;height:28em;top:40.5em;margin-left:-14em;box-shadow:0 0 0 1em var(--cream),0 0 0 1.4em var(--c1),0 .6em 1.4em rgba(90,35,5,.3)}
+.tcard .qp-logo{width:20em;height:20em;top:29em;margin-left:-10em;box-shadow:0 0 0 .8em var(--cream),0 0 0 1.1em var(--c1),0 .4em 1em rgba(90,35,5,.3)}
+/* text boxes are positioned in the unit em (no font-size of their own); the <span> inside carries the size, so em offsets stay in design mm */
+.qp-name{position:absolute;left:0;right:0;font-weight:600;color:var(--c2);white-space:nowrap}
+.qp-name span,.qp-en span,.qp-am span,.qp-om span{display:block}
+.qp-name span{letter-spacing:.28em;padding-left:.28em}
+.poster .qp-name{top:72.5em}.poster .qp-name span{font-size:9.5em}
+.tcard .qp-name{top:51em}.tcard .qp-name span{font-size:6.4em}
+.qp-div{position:absolute;left:50%;height:0;border-top:.25em solid var(--c1);z-index:2}
+.qp-div i{position:absolute;left:50%;top:-1.1em;width:1.9em;height:1.9em;margin-left:-.95em;background:var(--c1);transform:rotate(45deg);outline:.25em solid var(--cream)}
+.poster .qp-div{top:87.5em;width:70em;margin-left:-35em}.tcard .qp-div{display:none}
+.qp-en{position:absolute;left:0;right:0;font-family:"Cormorant Garamond",serif;font-style:italic;font-weight:700;color:var(--c2);white-space:nowrap}
+.qp-am{position:absolute;left:0;right:0;font-family:"Noto Serif Ethiopic",serif;color:var(--grey);white-space:nowrap}
+.qp-om{position:absolute;left:0;right:0;color:var(--grey);white-space:nowrap}
+.poster .qp-en{top:90.5em}.poster .qp-en span{font-size:10.5em}.poster .qp-am{top:103em}.poster .qp-am span{font-size:4.4em}.poster .qp-om{top:109em}.poster .qp-om span{font-size:4em}
+.tcard .qp-en{top:118.5em}.tcard .qp-en span{font-size:6.6em}.tcard .qp-am{top:127.5em}.tcard .qp-am span{font-size:3em}.tcard .qp-om{top:132em}.tcard .qp-om span{font-size:2.8em}
+.qp-qr{position:absolute;left:50%;background:var(--cream);border:.5em solid var(--c2);z-index:3;display:grid;place-items:center}
+.qp-qr::before{content:"";position:absolute;inset:1.1em;border:.2em solid var(--c1);pointer-events:none}
+.qp-qr img{display:block;width:100%;height:100%;position:relative}
+.qp-qr .c{position:absolute;width:2.6em;height:2.6em;background:var(--c1);transform:rotate(45deg);outline:.3em solid var(--cream)}
+.qp-qr .tl{left:-1.7em;top:-1.7em}.qp-qr .tr{right:-1.7em;top:-1.7em}.qp-qr .bl{left:-1.7em;bottom:-1.7em}.qp-qr .br{right:-1.7em;bottom:-1.7em}
+.poster .qp-qr{width:46em;height:46em;margin-left:-23em;top:119em;padding:4em}
+.tcard .qp-qr{width:36em;height:36em;margin-left:-18em;top:79em;padding:3.2em}
+.tcard .qp-qr .c{width:2em;height:2em}.tcard .qp-qr .tl{left:-1.3em;top:-1.3em}.tcard .qp-qr .tr{right:-1.3em;top:-1.3em}.tcard .qp-qr .bl{left:-1.3em;bottom:-1.3em}.tcard .qp-qr .br{right:-1.3em;bottom:-1.3em}
+.tc-t{position:absolute;left:0;right:0;top:58.5em;text-align:center;color:var(--c2);z-index:2}
+.tc-t small{display:block;font-size:3.1em;letter-spacing:.5em;text-transform:uppercase;font-weight:600;color:var(--c1);padding-left:.5em}
+.tc-t b{display:block;font-family:"Cormorant Garamond",serif;font-weight:700;font-size:14em;line-height:.9;margin-top:.12em;white-space:nowrap}
+.tc-t b.lg{font-size:10em;margin-top:.5em}.tc-t b.xl{font-size:6.5em;margin-top:1.1em}
+/* ---- custom design: controls (screen only) ---- */
+.qd{border:1px solid var(--line);border-radius:14px;padding:.9rem 1rem;margin:.8rem 0;background:var(--white)}
+.qd h4{margin:0 0 .3rem;font-size:1.05rem}
+.qd .qd-msg:empty{display:none}
+.qd label{display:block;margin:.7rem 0 .25rem}
+.qd .qd-seg{margin:.2rem 0 .4rem}.qd .qd-seg .qx-seg{flex:1 1 45%;font-size:.8rem}
+.qd .qd-range{display:flex;align-items:center;gap:.7rem}.qd .qd-range input{flex:1;accent-color:#a94510}.qd .qd-range output{min-width:3.2rem;text-align:right;font-weight:700}
+.qd .qd-chk{display:flex;flex-wrap:wrap;gap:.4rem 1.2rem}.qd .chk{display:inline-flex;align-items:center;gap:.3rem;margin:.2rem 0}
+.qd-pos{display:grid;grid-template-columns:repeat(3,44px);gap:6px;padding:8px;width:fit-content;border:1px solid var(--line);border-radius:10px;background:var(--paper)}
+.qd-p{width:44px;height:44px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;display:grid;place-items:center;padding:0}
+.qd-p i{width:14px;height:14px;border-radius:3px;border:2px solid #d4661c;background:transparent}
+.qd-p.on{background:#a94510;border-color:#a94510}.qd-p.on i{background:#fffaf2;border-color:#fffaf2}
+.qd-box.hidden,.qd-body.hidden{display:none}
+/* ---- custom design: artwork ---- */
+.qp-bg{position:absolute;left:0;top:0;width:100%;height:100%;display:block;z-index:0}
+.qp-bg.cover{object-fit:cover}.qp-bg.contain{object-fit:contain;background:var(--cream)}
+.qp-ov{position:absolute;inset:0;z-index:1}
+.tint-cream{background:#fffaf2}.tint-white{background:#fff}.tint-orange{background:#a94510}.tint-dark{background:#1f1b19}
+.poster.custom .qp-logo,.poster.custom .qp-name,.poster.custom .qp-en,.poster.custom .qp-am,.poster.custom .qp-om{z-index:3}
+.poster.replace .qp-en,.poster.replace .qp-am,.poster.replace .qp-om,.poster.replace .qp-name,.poster.replace .qp-logo{text-shadow:0 0 .6em rgba(255,250,242,.9)}
+.qp-qr.cust{z-index:6;border-width:0}
+.qp-qr.cust::before,.qp-qr.cust .c{display:none}
+.qp-qr.cust.plate-cream{background:var(--cream);border:.4em solid var(--c1);border-radius:3.5em}
+.qp-qr.cust.plate-white{background:#fff;border:.4em solid var(--c1);border-radius:3.5em}
+.qp-qr.cust.plate-none{background:transparent;border:0}
+.qp-qr.cust img{border-radius:.6em}
+/* ---- print: show only the Menu QR artwork. tools.css hides everything but the Z report (body *{visibility:hidden}); body.qr-print wins by specificity ---- */
+@page qrp5{size:148mm 210mm;margin:0}@page qrp4{size:210mm 297mm;margin:0}@page qrcards{size:210mm 297mm;margin:0}
+@media print{
+  html.qr-pg-a5{page:qrp5}html.qr-pg-a4{page:qrp4}html.qr-pg-cards{page:qrcards}
+  body.qr-print,body.qr-print.tools{background:var(--cream,#fffaf2)!important}
+  body.qr-print *{visibility:visible}
+  body.qr-print .hdr,body.qr-print .tabs,body.qr-print .qx-ui,body.qr-print .noprint,body.qr-print .qx-x{display:none!important}
+  body.qr-print.qr-m-poster .qx-cards,body.qr-print.qr-m-cards .qx-poster{display:none!important}
+  body.qr-print main.wrap>*:not(.tabs){display:block!important}/* app.css hides every direct child of main.wrap in print */
+  body.qr-print main.wrap{display:block;padding:0!important;margin:0!important;max-width:none!important;width:auto!important}
+  body.qr-print .qx{margin:0;padding:0}
+  body.qr-print .qx-poster{display:block;padding:0;margin:0}
+  body.qr-print .qp-wrap{width:148mm;margin:0}
+  body.qr-print .qp-wrap.a4{width:209.3mm}
+  body.qr-print .qp{box-shadow:none}
+  body.qr-print .poster{height:209.8em}
+  body.qr-print .qc-list{display:block;padding:0;margin:0}
+  body.qr-print .qc-sheet{display:grid;grid-template-columns:105mm 105mm;grid-auto-rows:148mm;width:210mm;height:296mm;break-after:page;break-inside:avoid;page-break-after:always;margin:0}
+  body.qr-print .qc-sheet:last-child{break-after:auto;page-break-after:auto}
+  body.qr-print .tc-wrap{width:105mm;height:148mm;break-inside:avoid;outline:.2mm dashed rgba(212,102,28,.55);outline-offset:-.1mm}
+  body.qr-print .tc-wrap .qp{box-shadow:none}
+}

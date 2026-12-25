@@ -1,0 +1,12 @@
+/* print page, on screen only: grey backdrop + sheet scaled to the window; the printed output uses bifold.css + print-a3/a4.css only */
+html,body{margin:0}
+body{background:#8d8680;font-family:system-ui,sans-serif}
+.bar{position:sticky;top:0;z-index:5;display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:8px 14px;background:#2b1a10;color:#fff;font-size:14px}
+.bar button{background:#d4661c;color:#fff;border:0;border-radius:8px;padding:8px 14px;font-size:14px;cursor:pointer}.bar button[hidden]{display:none}
+.stage{transform-origin:0 0;margin:12px}
+.stage.fa4 .bf{display:block;width:210mm;height:auto;overflow:visible}.stage.fa4 .bf .page{margin-bottom:10mm}
+@media print{
+  html,body{background:#fffaf2}.noprint{display:none!important}
+  .stage{transform:none!important;margin:0!important;width:auto!important;height:auto!important}
+  .stage.fa4 .bf .page{margin-bottom:0}
+}

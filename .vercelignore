@@ -1,0 +1,8 @@
+scripts
+tests
+data
+*.md
+ADMIN-CREDENTIALS.txt
+.env*
+.agents
+skills-lock.json

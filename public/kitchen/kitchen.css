@@ -1,0 +1,181 @@
+/* BARKOT CAFE — Modern Dark Talabat-Partner Kitchen & Bar KDS */
+body.kds{
+  background:#14110F;
+  color:#F5EEE2;
+  min-height:100vh;
+  font-family:var(--sans);
+  --ivory:#14110F;--paper:#1A1613;--white:#1E1916;
+  --text:#F5EEE2;--muted:#A89A8E;--line:#2E2621;--line-soft:rgba(46,38,33,0.75);
+  --copper:#D9681F;--copper-d:#B85111;--copper-l:#F28941;--gold:#E6B980;
+  --ok:#2EA860;--warn:#E59E23;--danger:#E54D3E;
+  overflow-x:hidden;
+}
+
+.k-top{
+  position:sticky;top:0;z-index:40;
+  display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  padding:12px clamp(14px,2.5vw,28px);
+  background:#17120F;
+  border-bottom:1px solid #2A221D;
+  box-shadow:0 4px 20px rgba(0,0,0,0.3);
+}
+.k-brand{display:flex;align-items:center;gap:12px;margin-right:auto}
+.k-brand img{width:38px;height:38px;border-radius:50%;object-fit:cover;border:1px solid rgba(255,255,255,0.14)}
+.k-brand h1{color:#FAF5EC;font-family:var(--sans);font-size:20px;font-weight:700;letter-spacing:-.01em}
+.k-brand .st-badge{
+  padding:4px 11px;border-radius:999px;font-size:11.5px;font-weight:700;
+  letter-spacing:.04em;text-transform:uppercase;
+  background:rgba(217,104,31,0.18);color:#F59756;border:1px solid rgba(217,104,31,0.38);
+}
+body.is-bar .k-brand .st-badge{background:rgba(230,185,128,0.16);color:#EBC38D;border-color:rgba(230,185,128,0.38)}
+
+.k-stats{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.k-stat{
+  padding:6px 13px;border-radius:999px;font-size:12.5px;font-weight:600;
+  background:#221C18;border:1px solid #312822;color:#F5EEE2;font-variant-numeric:tabular-nums;
+}
+.k-stat.new{color:#F59756;border-color:rgba(217,104,31,0.36);background:rgba(217,104,31,0.12)}
+.k-stat.prep{color:#F2B84B;border-color:rgba(229,158,35,0.36);background:rgba(229,158,35,0.12)}
+.k-stat.ready{color:#5BD38A;border-color:rgba(46,168,96,0.36);background:rgba(46,168,96,0.12)}
+
+.k-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.k-lang{display:inline-flex;background:#221C18;border:1px solid #312822;border-radius:999px;padding:3px;gap:2px}
+.k-lang button{border:0;background:transparent;color:#A89A8E;padding:5px 10px;border-radius:999px;font-size:12px;font-weight:600;cursor:pointer}
+.k-lang button.on{background:#D9681F;color:#FFFFFF}
+.k-btn{
+  padding:7px 14px;border-radius:10px;border:1px solid #342B25;
+  background:#221C18;color:#F5EEE2;font-size:12.5px;font-weight:600;
+  cursor:pointer;transition:border-color .14s,background-color .14s;
+}
+.k-btn:hover{border-color:#F28941;background:#2B231E}
+.k-btn.on{background:#2EA860;border-color:#2EA860;color:#FFFFFF}
+
+.k-off{
+  background:#B42318;color:#FFFFFF;padding:10px 20px;font-size:13px;font-weight:700;text-align:center;
+}
+
+/* 3-Column Modern KDS Board */
+.k-board{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;
+  padding:18px clamp(14px,2.2vw,26px) 28px;
+  min-height:calc(100vh - 66px);
+  align-items:stretch;
+}
+.k-col{
+  background:#191411;
+  border:1px solid #2A221D;
+  border-radius:16px;
+  padding:14px;
+  min-height:calc(100vh - 110px);
+  display:flex;flex-direction:column;gap:12px;
+}
+.k-col-h{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:8px 12px;
+  border-radius:12px;
+  background:#221C18;
+  border-left:4px solid #4E433A;
+}
+.k-col-h h2{
+  color:#FAF5EC;font-size:14.5px;font-family:var(--sans);font-weight:700;letter-spacing:.02em;
+}
+.k-col.col-new .k-col-h{border-left-color:#D9681F}
+.k-col.col-prep .k-col-h{border-left-color:#E59E23}
+.k-col.col-ready .k-col-h{border-left-color:#2EA860}
+.k-col-count{
+  min-width:30px;height:28px;padding:0 9px;border-radius:999px;
+  display:grid;place-items:center;
+  background:#2E2620;color:#FAF5EC;
+  font-family:var(--sans);font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;
+}
+.k-col.col-new .k-col-count{background:rgba(217,104,31,0.22);color:#F59756}
+.k-col.col-prep .k-col-count{background:rgba(229,158,35,0.22);color:#F2B84B}
+.k-col.col-ready .k-col-count{background:rgba(46,168,96,0.22);color:#5BD38A}
+.k-col-empty{
+  color:#7D7066;text-align:center;padding:52px 16px;
+  font-family:var(--sans);font-size:14.5px;font-weight:500;
+}
+
+/* Rounded 14px Ticket Cards with Bold Top Status Strip */
+.k-card{
+  background:#211B17;
+  border:1px solid #332A24;
+  border-top:4px solid #D9681F;
+  border-radius:14px;
+  padding:15px;
+  display:flex;flex-direction:column;gap:12px;
+  box-shadow:0 4px 16px rgba(0,0,0,0.26);
+}
+.k-card.st-preparing{border-top-color:#E59E23}
+.k-card.st-ready{border-top-color:#2EA860;background:#19241D;border-color:rgba(46,168,96,0.38)}
+.k-card.is-late{border-color:#E54D3E;border-top-color:#E54D3E;background:#261614}
+.k-card.is-cancelled{border-top-color:#E54D3E;opacity:.65}
+.k-ch{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.k-table{font-family:var(--sans);font-size:26px;font-weight:700;line-height:1.1;color:#FAF5EC}
+.k-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px}
+.k-tag{
+  padding:3px 8px;border-radius:999px;font-size:11px;font-weight:600;
+  background:#2D241E;color:#E6B980;
+}
+.k-tag.addon{background:rgba(217,104,31,0.2);color:#F59756}
+.k-tag.ack{background:rgba(46,168,96,0.2);color:#5BD38A}
+.k-tag.wait{background:rgba(229,158,35,0.2);color:#F2B84B;animation:kPulse 1.6s ease-in-out infinite}
+@keyframes kPulse{0%,100%{opacity:1}50%{opacity:.55}}
+.k-timer{
+  font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;
+  padding:5px 11px;border-radius:999px;
+  background:#2D241E;color:#F2D2A9;white-space:nowrap;
+}
+.k-timer.amber{background:rgba(217,104,31,0.24);color:#FFA061}
+.k-timer.red{background:rgba(229,77,62,0.26);color:#FF8C80}
+
+/* Big Legible Ticket Quantities */
+.k-lines{
+  list-style:none;margin:0;padding:10px 0;
+  border-top:1px solid #302721;border-bottom:1px solid #302721;
+  display:flex;flex-direction:column;gap:10px;
+}
+.k-line{display:flex;align-items:flex-start;gap:12px;font-size:17px;font-weight:500;line-height:1.3}
+.k-line.void{text-decoration:line-through;color:#82746A;opacity:.6}
+.k-qty{
+  min-width:34px;height:32px;border-radius:10px;display:grid;place-items:center;
+  background:#2E251F;color:#F59756;
+  font-weight:700;font-size:17px;font-variant-numeric:tabular-nums;flex:none;
+}
+.k-card.st-preparing .k-qty{color:#F2B84B}
+.k-card.st-ready .k-qty{color:#5BD38A}
+.k-ln{flex:1;color:#FAF5EC}
+.k-note{margin-top:3px;font-size:13.5px;color:#E6B980;font-weight:400}
+
+/* Big Rounded Tap Targets */
+.k-act{display:flex;gap:8px;flex-wrap:wrap}
+.k-act .btn{
+  flex:1;min-height:48px;border-radius:12px;
+  font-size:14px;font-weight:700;letter-spacing:.01em;
+}
+
+/* Done drawer */
+.k-done-wrap{padding:16px clamp(14px,2.2vw,26px) 32px;border-top:1px solid #2A221D}
+.k-done-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:12px}
+.k-done-card{background:#1D1815;border:1px solid #2C241E;border-radius:12px;padding:12px 14px;opacity:.78;font-size:13.5px}
+
+/* Modern Rounded Dark KDS Login */
+.k-login{
+  max-width:400px;margin:10vh auto;padding:36px 28px;text-align:center;
+  background:#1E1916;border:1px solid #332A24;border-radius:20px;
+  box-shadow:0 20px 56px rgba(0,0,0,0.48);
+}
+.k-login img{width:72px;height:72px;border-radius:50%;object-fit:cover;border:2px solid rgba(255,255,255,0.14);margin-bottom:14px}
+.k-login h1{color:#FAF5EC;font-family:var(--sans);font-size:24px;font-weight:700;margin-bottom:6px}
+.k-login p{color:#A89A8E;margin:0 0 22px;font-size:14px}
+.k-login input{
+  background:#14110F;border:1px solid #3A3029;border-radius:12px;color:#FAF5EC;
+  text-align:center;font-size:26px;letter-spacing:.4em;min-height:54px;
+}
+.k-login input:focus{border-color:#D9681F;box-shadow:0 0 0 3px rgba(217,104,31,0.2)}
+.k-login .btn{border-radius:12px;font-size:15px;font-weight:700;min-height:48px}
+
+@media(max-width:1024px){
+  .k-board{grid-template-columns:1fr;padding:14px}
+  .k-col{min-height:auto}
+}

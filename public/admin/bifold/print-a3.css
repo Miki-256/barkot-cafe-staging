@@ -1,0 +1,3 @@
+/* One page: A3 landscape, left page + right page side by side */
+@page{size:420mm 297mm;margin:0}
+@media print{html,body{width:420mm;height:297mm;overflow:hidden}}

@@ -1,0 +1,23 @@
+.pm-title{display:none}
+.pm-bar{position:sticky;top:0;z-index:6}
+.pm-bar .row>div>select{min-width:14rem}
+.pm-state{display:inline-block;margin-top:.3rem}.pm-bar{padding:.6rem 1rem}.pm-dirty{color:var(--danger,#b3261e);font-weight:700}
+.pm-prev{overflow:auto;border:1px solid var(--line,#ddd);border-radius:8px;background:#8d8680;padding:0;max-height:78vh}
+.pm-scale{position:relative}
+.pm-scale .bf{position:absolute;left:0;top:0;box-shadow:0 2px 12px rgba(0,0,0,.35)}
+.pm-scale .bf.pm-a4 .page.l{border-right:0;margin-right:0;outline:1.5px dashed #d4661c;outline-offset:-1.5px}.pm-scale .bf.pm-a4 .page.r{outline:1.5px dashed #d4661c;outline-offset:-1.5px}
+.pm-h4{margin:.9rem 0 .3rem;font-size:1rem}
+.pm-chk{display:inline-flex;align-items:center;gap:.4rem;font-weight:600;cursor:pointer}
+.pm-sec{border:1px solid var(--line,#ddd);border-radius:10px;margin:.5rem 0;padding:.3rem .6rem;background:var(--white,#fff)}
+.pm-sec>summary{cursor:pointer;padding:.5rem 0}.pm-sec.pm-off>summary b{text-decoration:line-through;opacity:.6}
+.pm-secbar{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin:.3rem 0 .6rem}
+.pm-dishes{margin:.5rem 0}
+.pm-dish{display:flex;gap:.5rem;padding:.55rem 0;border-top:1px solid var(--line,#eee)}.pm-dish.pm-off{opacity:.5}
+.pm-mv{display:flex;flex-direction:column;gap:.25rem}.pm-mv .btn{min-height:34px;padding:0 10px}
+.pm-f{flex:1;min-width:0;display:flex;flex-direction:column;gap:.35rem}
+.pm-names{display:grid;grid-template-columns:1.3fr 1.1fr 1.1fr 6rem;gap:.4rem}
+.pm-f input[type=text]{width:100%;min-width:0}
+.pm-ovr{background:#fff1e3!important;border-color:#d4661c!important}
+.pm-acts{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}.pm-acts .btn{min-height:34px}
+.pm-badge{background:#d4661c;color:#fff;border-radius:999px;font-size:.7rem;font-weight:700;padding:.15rem .55rem;text-transform:uppercase;letter-spacing:.04em}.pm-badge[hidden],.pm-acts .btn[hidden]{display:none}
+@media(max-width:700px){.pm-names{grid-template-columns:1fr 1fr}.pm-dish{flex-direction:column}.pm-mv{flex-direction:row}.pm-bar{position:static}}

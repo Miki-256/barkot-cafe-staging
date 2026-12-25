@@ -1,0 +1,10 @@
+.vercel
+.env*
+node_modules
+ADMIN-CREDENTIALS.txt
+.agents
+skills-lock.json
+*.log
+backups/
+*.dump
+*.sql.gz
