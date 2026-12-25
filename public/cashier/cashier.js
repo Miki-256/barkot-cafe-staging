@@ -1,3 +1,4 @@
+let CO_SHEET = false;
 "use strict";
 const S = { csrf: "" }, api = makeApi("/api/cashier", S), root = $("#root");
 let ST = null, MENU = null, CUR = null, sel = "", secSel = 0, VIEW = "login", poller = null;
@@ -136,26 +137,42 @@ async function markClean(tableLabel, ev) {
 }
 
 async function grid() {
-  CUR = null; VIEW = "grid"; const [st, sh] = await Promise.all([api("GET", "/state"), api("GET", "/shift").catch(() => null)]); ST = st; const err = h("div", { id: "err" }), cur = ST.settings.currency;
+  CUR = null; CO_SHEET = false; VIEW = "grid"; const [st, sh] = await Promise.all([api("GET", "/state"), api("GET", "/shift").catch(() => null)]); ST = st; const err = h("div", { id: "err" }), cur = ST.settings.currency;
   const busy = ST.tables.filter(t => !t.free), owed = busy.reduce((a, t) => a + t.total, 0);
   const openShift = ST.open_shift;
+
+  const shiftMenuModal = () => dlg({
+    title: "Shift #" + openShift.shift_id,
+    desc: "Expected cash: " + fmtMoney(openShift.expected_cash) + " " + cur + " · Tips: " + fmtMoney(openShift.total_tips) + " " + cur,
+    icon: "◷", cancel: "Close", ok: "Cash In / Out",
+    onOk: async () => { cashMovementModal(openShift.shift_id); return true; },
+    body: h("div", { class: "ops-stack" },
+      h("div", { class: "dlg-sum" },
+        h("div", null, h("span", null, "Opening Float"), h("b", null, fmtMoney(openShift.opening_cash) + " " + cur)),
+        h("div", null, h("span", null, "Expected Cash"), h("b", null, fmtMoney(openShift.expected_cash) + " " + cur)),
+        h("div", null, h("span", null, "Tips Collected"), h("b", null, fmtMoney(openShift.total_tips) + " " + cur))
+      ),
+      h("button", { type: "button", class: "btn grey block", onclick: () => closeShiftModal(openShift) }, "Close Shift / Z-Report")
+    )
+  });
 
   const shiftBanner = openShift
     ? h("div", { class: "ops-shift-bar" },
         h("div", { class: "ops-shift-info" },
           h("span", { class: "ops-pill ok" }, "SHIFT #" + openShift.shift_id + " OPEN"),
-          h("span", null, "Float: " + fmtMoney(openShift.opening_cash) + " · Expected Cash: "),
+          h("span", { class: "ops-shift-long" }, "Float: " + fmtMoney(openShift.opening_cash) + " · Expected Cash: "),
           h("b", null, fmtMoney(openShift.expected_cash) + " " + cur),
-          h("span", null, " · Tips: "),
-          h("b", { class: "ops-accent" }, fmtMoney(openShift.total_tips) + " " + cur)
+          h("span", { class: "ops-shift-long" }, " · Tips: "),
+          h("b", { class: "ops-accent ops-shift-long" }, fmtMoney(openShift.total_tips) + " " + cur)
         ),
-        h("div", { class: "row" },
+        h("div", { class: "row ops-shift-acts" },
           h("button", { type: "button", class: "btn sm sec", onclick: () => cashMovementModal(openShift.shift_id) }, "Cash In / Out"),
           h("button", { type: "button", class: "btn sm grey", onclick: () => closeShiftModal(openShift) }, "Close Shift / Z-Report")
-        )
+        ),
+        h("button", { type: "button", class: "btn sm sec ops-shift-mbtn", onclick: shiftMenuModal }, "Manage ▾")
       )
     : h("div", { class: "ops-shift-bar closed" },
-        h("div", { class: "ops-shift-info" }, h("span", { class: "ops-pill warn" }, "NO ACTIVE SHIFT"), h("span", null, "Open a shift with your cash float before settling bills.")),
+        h("div", { class: "ops-shift-info" }, h("span", { class: "ops-pill warn" }, "NO ACTIVE SHIFT"), h("span", { class: "ops-shift-long" }, "Open a shift with your cash float before settling bills.")),
         h("button", { type: "button", class: "btn sm", onclick: openShiftModal }, "Open Shift")
       );
 
@@ -167,10 +184,20 @@ async function grid() {
       )
     : null;
 
-  const checkoutDock = h("aside", { class: "panel cash-checkout", "aria-label": "Checkout summary" },
+  const toggleDock = openState => {
+    CO_SHEET = openState;
+    const dock = document.querySelector(".cash-checkout");
+    const back = document.querySelector(".c-sheet-back");
+    const fab = document.getElementById("c-co-fab");
+    if (dock) dock.classList.toggle("is-sheet-open", CO_SHEET);
+    if (back) back.classList.toggle("open", CO_SHEET);
+    if (fab) { fab.setAttribute("aria-expanded", String(CO_SHEET)); const cta = fab.querySelector(".c-fab-cta"); if (cta) cta.textContent = CO_SHEET ? "Hide ↓" : "Open ↑"; }
+  };
+  const checkoutDock = h("aside", { class: "panel cash-checkout" + (CO_SHEET ? " is-sheet-open" : ""), "aria-label": "Checkout summary" },
+    h("div", { class: "c-sheet-grab", "aria-hidden": "true" }),
     h("div", { class: "cash-co-head" },
-      h("h3", null, "Checkout"),
-      h("span", { class: "ops-pill " + (busy.length ? "ok" : "") }, busy.length + " open")
+      h("div", { class: "row" }, h("h3", null, "Checkout"), h("span", { class: "ops-pill " + (busy.length ? "ok" : "") }, busy.length + " open")),
+      h("button", { type: "button", class: "c-sheet-x", "aria-label": "Close checkout", onclick: () => toggleDock(false) }, "×")
     ),
     busy.length
       ? h("div", { class: "cash-open-list" }, busy.map(t =>
@@ -235,7 +262,22 @@ async function grid() {
           h("button", { type: "button", class: "btn grey sm", onclick: grid }, "Refresh Floor")
         )
       ),
+      h("div", { class: "c-sheet-back" + (CO_SHEET ? " open" : ""), onclick: () => toggleDock(false) }),
       checkoutDock
+    ),
+    h("button", {
+      type: "button", class: "c-fab-bar" + (busy.length ? " has-open" : ""), id: "c-co-fab",
+      "aria-expanded": String(CO_SHEET),
+      onclick: () => toggleDock(!CO_SHEET)
+    },
+      h("span", { class: "c-fab-left" },
+        h("span", { class: "c-fab-badge num" }, String(busy.length)),
+        h("span", { class: "c-fab-meta" },
+          h("b", { class: "num" }, money(owed) + " " + cur),
+          h("small", null, busy.length ? (busy.length + " open check" + (busy.length === 1 ? "" : "s")) : "Tap a table to start")
+        )
+      ),
+      h("span", { class: "c-fab-cta" }, CO_SHEET ? "Hide ↓" : "Open Checks ↑")
     )
   ].filter(Boolean));
   tick();
@@ -333,10 +375,12 @@ function order(d) {
           ? [h("h3", null, "Add dishes"), term, secBtns, list]
           : [h("h3", null, "Bill Status: " + o.status.toUpperCase()), h("p", { class: "muted" }, "This order is closed. Review the itemized check on the right or print a receipt.")]
       ),
-      h("aside", { class: "panel cash-checkout", "aria-label": "Order and Checkout" },
+      h("div", { class: "c-sheet-back" + (CO_SHEET ? " open" : ""), onclick: () => { CO_SHEET = false; const d0 = document.querySelector(".cash-checkout"); const b0 = document.querySelector(".c-sheet-back"); if (d0) d0.classList.remove("is-sheet-open"); if (b0) b0.classList.remove("open"); const fb = document.getElementById("c-co-fab"); if (fb) { fb.setAttribute("aria-expanded", "false"); const c0 = fb.querySelector(".c-fab-cta"); if (c0) c0.textContent = "Checkout ↑"; } } }),
+      h("aside", { class: "panel cash-checkout" + (CO_SHEET ? " is-sheet-open" : ""), "aria-label": "Order and Checkout" },
+        h("div", { class: "c-sheet-grab", "aria-hidden": "true" }),
         h("div", { class: "cash-co-head" },
-          h("h3", null, "Checkout · #" + o.id),
-          h("span", { class: "ops-pill " + (open ? "ok" : "") }, open ? "Table " + o.table : o.status.toUpperCase())
+          h("div", { class: "row" }, h("h3", null, "Checkout · #" + o.id), h("span", { class: "ops-pill " + (open ? "ok" : "") }, open ? "Table " + o.table : o.status.toUpperCase())),
+          h("button", { type: "button", class: "c-sheet-x", "aria-label": "Close checkout", onclick: () => { CO_SHEET = false; const d0 = document.querySelector(".cash-checkout"); const b0 = document.querySelector(".c-sheet-back"); if (d0) d0.classList.remove("is-sheet-open"); if (b0) b0.classList.remove("open"); const fb = document.getElementById("c-co-fab"); if (fb) { fb.setAttribute("aria-expanded", "false"); const c0 = fb.querySelector(".c-fab-cta"); if (c0) c0.textContent = "Checkout ↑"; } } }, "×")
         ),
         open ? h("div", null, h("label", { for: "wsel" }, "Waiter (optional)"), (() => { const s = waiterSelect(o.waiter_id); s.addEventListener("change", async () => { try { order(await api("POST", "/orders/" + o.id + "/waiter", { waiter_id: s.value || null })); } catch (e) { flash(err, e.message); } }); return s; })()) : h("p", null, "Waiter: " + (o.waiter_name || "—")),
         kbar, lines.length ? lines : h("p", null, "No items yet."), tot,
@@ -355,7 +399,30 @@ function order(d) {
     )
   );
   fill();
-  if (open) { const cnt = d.lines.filter(l => !l.voided).reduce((a, l) => a + l.qty, 0); root.append(h("div", { class: "runbar noprint" }, h("div", null, h("span", null, cnt + " item" + (cnt === 1 ? "" : "s") + " · Table " + o.table), h("b", null, fmtMoney(d.totals.total) + " " + ST.settings.currency)), h("button", { class: "btn", onclick: () => pay(d), disabled: !cnt }, "Pay"))); }
+  if (open) {
+    const cnt = d.lines.filter(l => !l.voided).reduce((a, l) => a + l.qty, 0);
+    const uns = (d.kitchen && d.kitchen.unsent) || 0;
+    root.append(h("button", {
+      type: "button", class: "c-fab-bar noprint" + (uns > 0 ? " has-open" : ""), id: "c-co-fab",
+      "aria-expanded": String(CO_SHEET),
+      onclick: () => {
+        CO_SHEET = !CO_SHEET;
+        const d0 = document.querySelector(".cash-checkout"), b0 = document.querySelector(".c-sheet-back"), fb = document.getElementById("c-co-fab");
+        if (d0) d0.classList.toggle("is-sheet-open", CO_SHEET);
+        if (b0) b0.classList.toggle("open", CO_SHEET);
+        if (fb) { fb.setAttribute("aria-expanded", String(CO_SHEET)); const c0 = fb.querySelector(".c-fab-cta"); if (c0) c0.textContent = CO_SHEET ? "Hide ↓" : "Checkout ↑"; }
+      }
+    },
+      h("span", { class: "c-fab-left" },
+        h("span", { class: "c-fab-badge num" }, String(cnt)),
+        h("span", { class: "c-fab-meta" },
+          h("b", { class: "num" }, fmtMoney(d.totals.total) + " " + ST.settings.currency),
+          h("small", null, "Table " + o.table + (uns > 0 ? " · " + uns + " unsent" : " · Checkout"))
+        )
+      ),
+      h("span", { class: "c-fab-cta" }, CO_SHEET ? "Hide ↓" : "Checkout ↑")
+    ));
+  }
 }
 
 const sentTag = l => { if (l.voided || l.kitchen === false) return null; const n = l.sent_qty || 0; return h("span", { class: "sent " + (n >= l.qty ? "ok" : n ? "part" : "no") }, n >= l.qty ? "✔ Sent" : n ? "Sent ×" + n + " · " + (l.qty - n) + " new" : "NOT SENT YET"); };

@@ -182,3 +182,46 @@ body.is-bar .k-brand .st-badge{background:rgba(230,185,128,0.16);color:#EBC38D;b
 
 /* v10 modifier highlight */
 .knote,.kt-note,.kitem .note,.note{display:inline-block;margin-top:4px;padding:3px 9px;border-radius:6px;background:rgba(245,151,86,0.22);border:1px solid #F59756;color:#FFD8B8;font-weight:700;font-size:13px;letter-spacing:.01em}
+
+/* === KITCHEN & BAR MOBILE ONE-THUMB UX (<= 1024px) === */
+.k-mfilter{display:none}
+@media(max-width:1024px){
+  .k-mfilter{
+    display:flex;gap:8px;overflow-x:auto;padding:10px 14px 4px;
+    scrollbar-width:none;-ms-overflow-style:none;
+    position:sticky;top:60px;z-index:30;background:#14110F;
+  }
+  .k-mfilter::-webkit-scrollbar{display:none}
+  .k-mf-btn{
+    display:inline-flex;align-items:center;gap:6px;flex:none;
+    padding:8px 13px;border-radius:999px;
+    border:1px solid #332A24;background:#211B17;color:#D4C5B6;
+    font-size:13px;font-weight:700;cursor:pointer;
+  }
+  .k-mf-btn b{
+    min-width:20px;height:20px;padding:0 6px;border-radius:999px;
+    display:grid;place-items:center;background:#2E2620;color:#FAF5EC;font-size:11.5px;
+  }
+  .k-mf-btn.on{background:#D9681F;border-color:#D9681F;color:#FFFFFF}
+  .k-mf-btn.on b{background:rgba(255,255,255,0.22);color:#FFFFFF}
+  .k-mf-btn.st-preparing.on{background:#C88412;border-color:#C88412}
+  .k-mf-btn.st-ready.on{background:#2EA860;border-color:#2EA860}
+  .k-board.mf-new .col-prep,.k-board.mf-new .col-ready{display:none}
+  .k-board.mf-preparing .col-new,.k-board.mf-preparing .col-ready{display:none}
+  .k-board.mf-ready .col-new,.k-board.mf-ready .col-prep{display:none}
+}
+@media(max-width:767px){
+  .k-top{padding:10px 12px;gap:8px}
+  .k-brand img{width:32px;height:32px}
+  .k-brand h1{font-size:16px}
+  .k-stats{display:none}
+  .k-controls{width:100%;justify-content:space-between;gap:6px}
+  .k-btn{padding:6px 10px;font-size:12px}
+  .k-board{padding:10px 12px 28px;gap:12px}
+  .k-col{padding:10px;border-radius:14px}
+  .k-card{padding:14px;border-radius:14px}
+  .k-table{font-size:24px}
+  .k-line{font-size:16px}
+  .k-act{flex-direction:column}
+  .k-act .btn{width:100%;min-height:50px;font-size:15px}
+}

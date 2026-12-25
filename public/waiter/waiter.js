@@ -3,7 +3,7 @@
 const S = { csrf: "", me: null, settings: null, methods: ["cash", "mobile", "card", "other"] };
 const api = makeApi("/api/waiter", S), root = $("#root"), banner = $("#w-ready-banner"), bnav = $("#w-bnav");
 let TAB = "tables", TABLES = [], MENU = null, TICKETS = [], READY = [], UNACK = 0, CUR = null;
-let SEL_SEC = "all", SEARCH = "", ONLY_MINE = false, SHOW_ALL_TK = false;
+let SEL_SEC = "all", SEARCH = "", ONLY_MINE = false, SHOW_ALL_TK = false, BILL_SHEET = false;
 let es = null, retryTimer = null, liveState = "connecting", backoff = 1200, lastReadyIds = new Set(), firstSnap = true, soundOn = true;
 const LS = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
 const fmtWait = iso => { const m = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60000)); return m < 1 ? "just now" : m + "m ago"; };
@@ -87,7 +87,7 @@ function renderBanner() {
 function renderNav() {
   bnav.classList.toggle("hidden", !S.me);
   if (!S.me) return;
-  const btn = (id, ic, lbl, badge) => h("button", { type: "button", class: TAB === id ? "on" : "", onclick: () => { CUR = null; TAB = id; renderNav(); renderTab(); if (id === "ready") pollTickets(); } },
+  const btn = (id, ic, lbl, badge) => h("button", { type: "button", class: TAB === id ? "on" : "", onclick: () => { CUR = null; BILL_SHEET = false; TAB = id; renderNav(); renderTab(); if (id === "ready") pollTickets(); } },
     badge > 0 ? h("span", { class: "nav-badge num" }, badge) : null,
     h("span", { class: "nav-ic", "aria-hidden": "true" }, ic),
     h("span", null, lbl)
@@ -501,7 +501,7 @@ function renderOrder() {
   root.replaceChildren(
     h("div", { class: "w-order-top" },
       h("div", { class: "row" },
-        h("button", { class: "btn sec sm", onclick: async () => { CUR = null; await refreshTablesQuiet(); renderTab(); } }, "← Tables"),
+        h("button", { class: "btn sec sm", onclick: async () => { CUR = null; BILL_SHEET = false; await refreshTablesQuiet(); renderTab(); } }, "← Tables"),
         h("h2", null, "Table " + CUR.order.table),
         CUR.order.waiter_name ? h("span", { class: "badge copper" }, CUR.order.waiter_name) : null
       ),
@@ -510,25 +510,37 @@ function renderOrder() {
     h("div", { id: "w-ord-msg" }),
     h("div", { class: "pos w-pos" },
       h("div", { class: "w-menu-col" },
-        h("input", { id: "w-ord-q", type: "search", placeholder: "Search dishes to add…", value: SEARCH, oninput: e => { SEARCH = e.target.value; const pos = e.target.selectionStart; renderOrder(); const qel = $("#w-ord-q"); if (qel) { qel.focus(); try { qel.setSelectionRange(pos, pos); } catch {} } }, style: "margin-bottom:8px" }),
-        h("div", { class: "w-cat-bar" },
+        h("div", { class: "w-sticky-filter" },
+          h("input", { id: "w-ord-q", type: "search", placeholder: "Search dishes to add…", value: SEARCH, oninput: e => { SEARCH = e.target.value; const pos = e.target.selectionStart; renderOrder(); const qel = $("#w-ord-q"); if (qel) { qel.focus(); try { qel.setSelectionRange(pos, pos); } catch {} } } }),
+          h("div", { class: "w-cat-bar" },
           h("button", { class: "chip" + (SEL_SEC === "all" ? " on" : ""), onclick: () => { SEL_SEC = "all"; renderOrder(); } }, "All"),
           secs.map(s => h("button", { class: "chip" + (String(SEL_SEC) === String(s.id) ? " on" : ""), onclick: () => { SEL_SEC = String(s.id); renderOrder(); } }, s.name_en || s.name_om))
         ),
-        h("div", { class: "pick" }, items.map(i => {
+        ),
+        h("div", { class: "pick w-pick" }, items.map(i => {
           const ph = dishPhoto(i);
           const stCls = !i.available ? "out" : (i.low_stock && i.available_portions != null ? "low" : "");
           const stTxt = !i.available ? "Sold out" : (i.low_stock && i.available_portions != null ? i.available_portions + " left" : "");
-          return h("button", { type: "button", class: "pitem", disabled: !i.available, onclick: () => addLine(i) },
-            h("div", { class: "pitem-ph" }, ph ? h("img", { src: ph, alt: "", loading: "lazy" }) : botanicalEmblem(i.station), stTxt ? h("span", { class: "pitem-st " + stCls }, stTxt) : null),
+          const inOrd = activeLines.filter(l => l.item_id === i.id).reduce((a, l) => a + Number(l.qty || 0), 0);
+          return h("button", { type: "button", class: "pitem" + (inOrd ? " in-ord" : ""), disabled: !i.available, onclick: () => addLine(i) },
+            h("div", { class: "pitem-ph" },
+              ph ? h("img", { src: ph, alt: "", loading: "lazy" }) : botanicalEmblem(i.station),
+              inOrd ? h("span", { class: "pitem-q num" }, "×" + inOrd) : null,
+              stTxt ? h("span", { class: "pitem-st " + stCls }, stTxt) : null
+            ),
             h("div", { class: "pitem-b" }, h("span", { class: "pitem-n" }, cleanDishName(i.name_en || i.name_om, "en")), h("span", { class: "pitem-p num" }, money(i.price) + " ETB"))
           );
         }))
       ),
-      h("aside", { class: "bill w-bill", "aria-label": "Current Bill" },
-        h("div", { class: "row between", style: "margin-bottom:8px" },
-          h("h3", null, "Current Bill"),
-          unsent > 0 ? h("span", { class: "badge warn" }, unsent + " unsent") : h("span", { class: "badge ok" }, "All sent")
+      h("div", { class: "w-sheet-back" + (BILL_SHEET ? " open" : ""), onclick: () => { BILL_SHEET = false; renderOrder(); } }),
+      h("aside", { class: "bill w-bill" + (BILL_SHEET ? " is-sheet-open" : ""), "aria-label": "Current Bill" },
+        h("div", { class: "w-sheet-grab", "aria-hidden": "true" }),
+        h("div", { class: "row between w-bill-head" },
+          h("div", { class: "row" },
+            h("h3", null, "Current Bill"),
+            unsent > 0 ? h("span", { class: "badge warn" }, unsent + " unsent") : h("span", { class: "badge ok" }, "All sent")
+          ),
+          h("button", { type: "button", class: "w-sheet-x", "aria-label": "Close bill", onclick: () => { BILL_SHEET = false; renderOrder(); } }, "×")
         ),
         activeLines.length ? activeLines.map(l => h("div", { class: "bline" },
           h("div", { style: "min-width:0;flex:1" },
@@ -583,7 +595,26 @@ function renderOrder() {
           )
         )
       )
-    )
+    ),
+    (() => {
+      const cnt = activeLines.reduce((a, l) => a + Number(l.qty || 0), 0);
+      return h("button", {
+        type: "button",
+        class: "w-fab-bar" + (unsent > 0 ? " has-unsent" : ""),
+        id: "w-bill-fab",
+        "aria-expanded": String(BILL_SHEET),
+        onclick: () => { BILL_SHEET = !BILL_SHEET; renderOrder(); }
+      },
+        h("span", { class: "w-fab-left" },
+          h("span", { class: "w-fab-badge num" }, String(cnt)),
+          h("span", { class: "w-fab-meta" },
+            h("b", { class: "num" }, money(CUR.totals.total) + " ETB"),
+            h("small", null, unsent > 0 ? (unsent + " unsent · ready to fire") : (cnt ? "Sent to kitchen" : "Tap dishes to add"))
+          )
+        ),
+        h("span", { class: "w-fab-cta" }, BILL_SHEET ? "Hide ↓" : "View Bill ↑")
+      );
+    })()
   );
 }
 function renderTab() {

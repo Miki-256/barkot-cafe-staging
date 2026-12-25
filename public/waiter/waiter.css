@@ -475,3 +475,89 @@ body.waiter-app .w-bill{
 }
 .qtybox .w-qty-inp::-webkit-outer-spin-button,.qtybox .w-qty-inp::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .qtybox .w-qty-inp:focus{outline:none;border-color:var(--w-accent);box-shadow:0 0 0 2px rgba(200,90,23,0.16)}
+
+/* === WAITER MOBILE-FIRST CREATIVE UX (< 768px) === */
+.w-sheet-grab,.w-sheet-x,.w-sheet-back,.w-fab-bar{display:none}
+.w-bill-head{margin-bottom:8px;gap:8px}
+.w-sticky-filter{margin-bottom:10px}
+.w-sticky-filter input[type="search"]{margin-bottom:8px}
+.w-cat-bar{scrollbar-width:none;-ms-overflow-style:none}
+.w-cat-bar::-webkit-scrollbar{display:none}
+.pitem.in-ord{border-color:var(--w-accent);box-shadow:0 0 0 2px rgba(200,90,23,0.18)}
+.pitem-q{
+  position:absolute;top:8px;left:8px;z-index:2;
+  min-width:28px;height:24px;padding:0 7px;border-radius:999px;
+  display:grid;place-items:center;
+  background:var(--w-accent);color:#FFFFFF;font-size:12px;font-weight:800;
+  box-shadow:0 3px 10px rgba(200,90,23,0.35);
+}
+@media(max-width:767px){
+  body.waiter-app .w-main{padding:12px 12px 150px}
+  body.waiter-app .w-sticky-filter{
+    position:sticky;top:54px;z-index:18;
+    background:var(--w-bg);padding:8px 0 6px;margin:-4px 0 10px;
+  }
+  body.waiter-app .w-pick{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  body.waiter-app .w-pick .pitem-ph{aspect-ratio:4/3}
+  body.waiter-app .w-pick .pitem-b{padding:8px 10px}
+  body.waiter-app .w-pick .pitem-n{font-size:13px;line-height:1.25}
+  body.waiter-app .w-pick .pitem-p{font-size:12.5px}
+  body.waiter-app .tgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  /* Slide-Up Bottom Sheet Current Bill */
+  .w-sheet-back{
+    display:block;position:fixed;inset:0;z-index:60;
+    background:rgba(23,18,15,0.52);backdrop-filter:blur(4px);
+    opacity:0;pointer-events:none;transition:opacity .22s ease;
+  }
+  .w-sheet-back.open{opacity:1;pointer-events:auto}
+  body.waiter-app .bill,
+  body.waiter-app .w-bill{
+    position:fixed!important;left:0;right:0;bottom:0;top:auto!important;
+    z-index:70;max-height:86vh;overflow-y:auto;
+    margin:0;border-radius:22px 22px 0 0;
+    border:1px solid var(--w-border);border-bottom:0;
+    padding:10px 16px calc(24px + env(safe-area-inset-bottom,0px));
+    box-shadow:0 -14px 40px rgba(23,18,15,0.28);
+    transform:translateY(105%);
+    transition:transform .26s cubic-bezier(.22,1,.36,1);
+    pointer-events:none;
+  }
+  body.waiter-app .w-bill.is-sheet-open{transform:translateY(0);pointer-events:auto}
+  .w-sheet-grab{
+    display:block;width:44px;height:5px;border-radius:999px;
+    background:var(--w-border);margin:2px auto 10px;
+  }
+  .w-sheet-x{
+    display:grid;place-items:center;width:36px;height:36px;border-radius:999px;
+    border:1px solid var(--w-border);background:var(--w-soft);color:var(--w-text);
+    font-size:22px;line-height:1;cursor:pointer;
+  }
+  /* Floating Sticky Order Pill Bar above bottom nav */
+  .w-fab-bar{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    position:fixed;left:12px;right:12px;bottom:calc(72px + env(safe-area-inset-bottom,0px));z-index:55;
+    padding:11px 14px;border-radius:18px;border:0;
+    background:#17120F;color:#FAF5EC;cursor:pointer;
+    box-shadow:0 10px 28px rgba(23,18,15,0.34);
+    transition:transform .14s ease,box-shadow .2s ease;
+  }
+  .w-fab-bar:active{transform:scale(0.985)}
+  .w-fab-bar.has-unsent{
+    background:linear-gradient(135deg,#17120F 0%,#2B1A12 58%,#4A220D 100%);
+    box-shadow:0 10px 30px rgba(200,90,23,0.42),0 0 0 2px rgba(217,104,31,0.55);
+  }
+  .w-fab-left{display:flex;align-items:center;gap:10px;min-width:0;text-align:left}
+  .w-fab-badge{
+    min-width:32px;height:32px;padding:0 8px;border-radius:999px;
+    display:grid;place-items:center;
+    background:#D9681F;color:#FFFFFF;font-size:14px;font-weight:800;flex:none;
+  }
+  .w-fab-meta{display:flex;flex-direction:column;gap:1px;min-width:0}
+  .w-fab-meta b{font-size:15px;line-height:1.15;color:#FFFFFF}
+  .w-fab-meta small{font-size:11.5px;color:#E6B980;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .w-fab-cta{
+    padding:7px 13px;border-radius:999px;
+    background:rgba(255,255,255,0.14);color:#FFFFFF;
+    font-size:12.5px;font-weight:700;white-space:nowrap;flex:none;
+  }
+}

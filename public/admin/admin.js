@@ -1,6 +1,6 @@
 "use strict";
 const S = { csrf: "" }, api = makeApi("/api/admin", S), root = $("#root");
-let tab = "items", M = null, secFilter = 0;
+let tab = "items", M = null, secFilter = 0, ADM_DRAWER = false;
 const TABS = [["orders", "Orders Console"], ["shifts", "Shifts & Z-Reports"], ["items", "Dishes"], ["inventory", "Inventory & Recipes"], ["sections", "Sections"], ["tables", "Tables"], ["tips", "Tips & Performance"], ["audit", "Voids & Waste Audit"], ["cashiers", "Cashiers & waiters"], ["reports", "Reports"], ["sop", "Operations SOP"], ["qr", "Menu QR"], ["printmenu", "Print menu"], ["settings", "Settings"]];
 async function boot() {
   try { S.csrf = (await api("GET", "/state")).csrf; } catch { return showLogin(); }
@@ -18,12 +18,23 @@ async function view() {
   const body = h("div"), err = h("div");
   const curIdx = TABS.findIndex(([k]) => k === tab);
   const curLabel = curIdx >= 0 ? TABS[curIdx][1] : "Studio";
-  const sidebar = h("aside", { class: "adm-sidebar noprint", "aria-label": "Admin navigation" },
+  const setDrawer = on => {
+    ADM_DRAWER = on;
+    const sb = document.querySelector(".adm-sidebar"), bk = document.querySelector(".adm-drawer-back");
+    if (sb) sb.classList.toggle("is-open", ADM_DRAWER);
+    if (bk) bk.classList.toggle("open", ADM_DRAWER);
+    document.body.classList.toggle("adm-drawer-lock", ADM_DRAWER);
+  };
+  const sidebar = h("aside", { class: "adm-sidebar noprint" + (ADM_DRAWER ? " is-open" : ""), "aria-label": "Admin navigation" },
+    h("div", { class: "adm-drawer-head" },
+      h("span", null, "Barkot Admin"),
+      h("button", { type: "button", class: "adm-drawer-x", "aria-label": "Close menu", onclick: () => setDrawer(false) }, "×")
+    ),
     ...ADM_GROUPS.map(([gName, itemsArr]) =>
       h("div", { class: "adm-nav-group", role: "tablist" },
         h("div", { class: "adm-nav-label" }, gName),
         ...itemsArr.map(([k, num, label]) =>
-          h("button", { type: "button", class: "adm-nav-btn" + (tab === k ? " on" : ""), role: "tab", "aria-selected": String(tab === k), onclick: () => { tab = k; view(); } },
+          h("button", { type: "button", class: "adm-nav-btn" + (tab === k ? " on" : ""), role: "tab", "aria-selected": String(tab === k), onclick: () => { tab = k; ADM_DRAWER = false; document.body.classList.remove("adm-drawer-lock"); view(); } },
             h("span", null, label),
             null
           )
@@ -37,14 +48,23 @@ async function view() {
       h("a", { href: "/cashier/" }, "Cashier ↗")
     )
   );
+  const mobileBar = h("div", { class: "adm-mbar noprint" },
+    h("button", { type: "button", class: "adm-burger", id: "adm-burger", "aria-label": "Open admin menu", onclick: () => setDrawer(true) }, "☰"),
+    h("b", { class: "adm-mtitle" }, curLabel)
+  );
   const main = h("div", { class: "adm-main" },
+    mobileBar,
     h("header", { class: "adm-page-head noprint" },
       h("h2", { class: "adm-page-title" }, curLabel),
       h("span", { class: "adm-page-sub" }, "Barkot Cafe Partner Dashboard")
     ),
     err, body
   );
-  root.replaceChildren(h("div", { class: "adm-shell" }, sidebar, main));
+  root.replaceChildren(h("div", { class: "adm-shell" },
+    h("div", { class: "adm-drawer-back noprint" + (ADM_DRAWER ? " open" : ""), onclick: () => setDrawer(false) }),
+    sidebar,
+    main
+  ));
   try { await ({ orders: (b, e) => window.OPS_UI.renderOrders(b, e, api), shifts: (b, e) => window.OPS_UI.renderShifts(b, e, api), tips: (b, e) => window.OPS_UI.renderTips(b, e, api), audit: (b, e) => window.OPS_UI.renderAudit(b, e, api), sop: (b, e) => window.OPS_UI.renderSop(b, e, api), items, inventory: (b, e) => window.INV_UI.render(b, e, api), sections, tables, settings, cashiers, reports, qr, printmenu })[tab](body, err); } catch (e) { if (e.status === 401) showLogin(); else flash(err, e.message); }
 }
 const field = (lbl, el) => h("div", null, h("label", null, lbl), el);

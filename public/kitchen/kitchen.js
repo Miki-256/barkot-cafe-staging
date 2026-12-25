@@ -10,6 +10,7 @@ const L = {
   am: { title: BAR ? "ባር ማያ" : "ኩሽና ማያ", badge: BAR ? "ባር" : "ኩሽና", pin: BAR ? "የባር PIN ያስገቡ" : "የኩሽና PIN ያስገቡ", open: "ክፈት", new: "አዲስ", preparing: "በዝግጅት", ready: "ዝግጁ", served: "ተሰጥቷል", table: "ጠረጴዛ", addon: "ተጨማሪ", start: "ተቀበል እና ጀምር", markReady: "ዝግጁ ነው", done: "ተሰጥቷል", back: "ተመለስ", voided: "ተሰርዟል", ackd: "አስተናጋጅ አይቷል", waiting: "መውሰጃ ይጠብቃል", soundOn: "ድምፅ በርቷል", soundOff: "ጸጥታ", fs: "ሙሉ ማያ", logout: "ውጣ", live: "ቀጥታ", poll: "በመገናኘት", off: "ከመስመር ውጭ", connecting: "በመገናኘት", none: "ትኬት የለም", doneList: "በቅርቡ የተሰጡ", expired: "ጊዜው አልቋል", noWaiter: "ካውንተር" },
   om: { title: BAR ? "Baarii" : "Kiichinii", badge: BAR ? "BAARII" : "KIICHINII", pin: BAR ? "PIN baarii galchi" : "PIN kiichinii galchi", open: "Bani", new: "Haaraa", preparing: "Qophaa'aa", ready: "Qophaa'e", served: "Kennameera", table: "Minjaala", addon: "Dabalata", start: "Fudhadhu & Jalqabi", markReady: "Qophaa'eera", done: "Kennameera", back: "Duubatti", voided: "Haqameera", ackd: "Astanagajii bareera", waiting: "Fudhatamuu eega", soundOn: "Sagalee", soundOff: "Callisee", fs: "Waliigala", logout: "Ba'i", live: "Kallattii", poll: "Wal-qabsiisaa", off: "Offline", connecting: "Wal-qabsiisaa", none: "Tikeetiin hin jiru", doneList: "Dhihoo kenname", expired: "Yeroon darbeera", noWaiter: "Kaawuntarii" }
 };
+let M_FILTER = "all";
 let LANG = LS.get(KP + "lang"); if (!L[LANG]) LANG = "en";
 soundOn = LS.get(KP + "sound") !== "0";
 const tr = () => L[LANG];
@@ -160,7 +161,15 @@ function render() {
     ),
     liveState === "off" ? h("div", { class: "k-off" }, "OFFLINE — reconnecting… showing last known orders") : "",
     h("div", { id: "k-err", style: "padding:0 20px" }),
-    h("main", { class: "k-board" },
+    h("nav", { class: "k-mfilter", "aria-label": "Filter tickets" },
+      [["all", "All", active.length], ["new", t0.new.split(" ")[0], gNew.length], ["preparing", t0.preparing, gPrep.length], ["ready", "Ready", gReady.length]].map(([id, lbl, cnt]) =>
+        h("button", { type: "button", class: "k-mf-btn st-" + id + (M_FILTER === id ? " on" : ""), onclick: () => { M_FILTER = id; render(); } },
+          h("span", null, lbl),
+          h("b", { class: "num" }, String(cnt))
+        )
+      )
+    ),
+    h("main", { class: "k-board mf-" + M_FILTER },
       col("col-new", t0.new, gNew),
       col("col-prep", t0.preparing, gPrep),
       col("col-ready", t0.ready, gReady)
