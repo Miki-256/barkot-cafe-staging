@@ -1,0 +1,28 @@
+# BARKOT CAFE - Render staging preview (free web service + free Postgres).
+# Vercel ignores this file; production stays on Vercel + Neon.
+databases:
+  - name: barkot-cafe-staging-db
+    plan: free
+    region: frankfurt
+    postgresMajorVersion: "17"
+
+services:
+  - type: web
+    name: barkot-cafe-staging
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: barkot-cafe-staging-db
+          property: connectionString
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: NODE_ENV
+        value: production
+      - key: SEED_STAGING_DUMP
+        value: "1"
