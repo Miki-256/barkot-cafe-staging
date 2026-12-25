@@ -5,6 +5,7 @@ const C = require("../lib/core.js");
 const K = require("../lib/kitchen.js");
 const INV = require("../lib/inventory.js");
 const OPS = require("../lib/operations.js");
+const IDEM = require("../lib/idempotency.js");
 const { q, pool, json, send, bad, readJSON, cleanText, cleanInt, cleanPct, asId, log } = C;
 
 const METHODS = ["cash", "telebirr", "cbe_birr", "card", "split", "mobile money", "other"];
@@ -1131,6 +1132,7 @@ async function handle(req, res) {
     }
     if (parts[0] !== "api") return send(res, 404, "Not found", { "Content-Type": "text/plain" });
     await OPS.ensureOperationsSchema();
+    await IDEM.ensureIdempotencySchema();
     /* Public menu with ETag & edge cache headers to eliminate aggressive polling CPU burn */
     if (parts[1] === "menu" && (req.method === "GET" || req.method === "HEAD")) {
       const data = await menuData(true, false);
@@ -1156,8 +1158,17 @@ async function handle(req, res) {
       const rest2 = parts.slice(2);
       if (role === "shifts") {
         if (req.method === "GET" || req.method === "HEAD") return await handleShiftRoutes(req, res, rest2, anySess);
-        const d2 = C.deferResponse(res);
-        try { await handleShiftRoutes(req, res, rest2, anySess); if (d2.status() != null && d2.status() < 400) await C.bumpVersion("bills_v"); }
+        const idemKey = IDEM.readKey(req);
+        if (idemKey) {
+          const hit = await IDEM.lookup(idemKey, req.method, p);
+          if (hit) return IDEM.sendCached(res, hit);
+        }
+        const d2 = IDEM.captureResponse(res);
+        try {
+          await handleShiftRoutes(req, res, rest2, anySess);
+          if (d2.status() != null && d2.status() < 400) await C.bumpVersion("bills_v");
+          if (idemKey && d2.status() >= 200 && d2.status() < 300) await IDEM.store(idemKey, req.method, p, d2.status(), d2.body());
+        }
         catch (e) { d2.restore(); throw e; }
         return d2.flush();
       }
@@ -1174,7 +1185,12 @@ async function handle(req, res) {
           return json(res, 200, out);
         }
         if (req.method === "POST") {
-          const d2 = C.deferResponse(res);
+          const idemKey = IDEM.readKey(req);
+          if (idemKey) {
+            const hit = await IDEM.lookup(idemKey, req.method, p);
+            if (hit) return IDEM.sendCached(res, hit);
+          }
+          const d2 = IDEM.captureResponse(res);
           try {
             const b = await readJSON(req);
             const aRole = anySess.role, aName = anySess.name || aRole;
@@ -1203,6 +1219,7 @@ async function handle(req, res) {
               json(res, 200, Object.assign({ receipt_no: rn, receipt_text: buildReceiptText(paid) }, await orderOutK(paid)));
             } else json(res, 404, { error: "Not found" });
             if (d2.status() != null && d2.status() < 400) await C.bumpVersion("bills_v");
+            if (idemKey && d2.status() >= 200 && d2.status() < 300) await IDEM.store(idemKey, req.method, p, d2.status(), d2.body());
           } catch (e) { d2.restore(); throw e; }
           return d2.flush();
         }
@@ -1232,7 +1249,12 @@ async function handle(req, res) {
       : role === "waiter" ? waiterApi
       : cashierApi;
     if (req.method === "GET" || req.method === "HEAD") return await apiFor(req, res, rest, sess);
-    const d = C.deferResponse(res);
+    const idemKey = IDEM.readKey(req);
+    if (idemKey) {
+      const hit = await IDEM.lookup(idemKey, req.method, p);
+      if (hit) return IDEM.sendCached(res, hit);
+    }
+    const d = IDEM.captureResponse(res);
     try {
       await apiFor(req, res, rest, sess);
       if (d.status() != null && d.status() < 400) {
@@ -1241,6 +1263,9 @@ async function handle(req, res) {
           : role === "waiter" ? "bills_v"
           : "bills_v";
         await C.bumpVersion(key);
+      }
+      if (idemKey && d.status() >= 200 && d.status() < 300) {
+        await IDEM.store(idemKey, req.method, p, d.status(), d.body());
       }
     } catch (e) { d.restore(); throw e; }
     return d.flush();

@@ -1,0 +1,116 @@
+{
+  "name": "Barkot Cafe POS & Menu",
+  "short_name": "Barkot Cafe",
+  "description": "Barkot Cafe digital menu, waiter ordering, cashier POS, kitchen & bar displays, and admin panel.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#17120F",
+  "theme_color": "#C85A17",
+  "icons": [
+    {
+      "src": "/brand/logo-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/brand/logo-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/brand/logo-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/brand/logo-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/brand/icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/brand/icon-32.png",
+      "sizes": "32x32",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Waiter App",
+      "short_name": "Waiter",
+      "description": "Take table orders and view ready tickets",
+      "url": "/waiter/",
+      "icons": [
+        {
+          "src": "/brand/logo-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Cashier POS",
+      "short_name": "Cashier",
+      "description": "Checkout bills, tips, shifts and Z-reports",
+      "url": "/cashier/",
+      "icons": [
+        {
+          "src": "/brand/logo-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Kitchen Display",
+      "short_name": "Kitchen",
+      "description": "Live kitchen tickets and prep queue",
+      "url": "/kitchen/",
+      "icons": [
+        {
+          "src": "/brand/logo-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Bar Display",
+      "short_name": "Bar",
+      "description": "Live bar and beverage tickets",
+      "url": "/bar/",
+      "icons": [
+        {
+          "src": "/brand/logo-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Admin Panel",
+      "short_name": "Admin",
+      "description": "Menu, inventory, reports, orders and SOP",
+      "url": "/admin/",
+      "icons": [
+        {
+          "src": "/brand/logo-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}

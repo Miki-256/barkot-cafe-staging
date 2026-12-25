@@ -45,11 +45,12 @@ const MT = {
   ".svg": "image/svg+xml",
   ".mjs": "text/javascript; charset=utf-8",
   ".json": "application/json; charset=utf-8",
+  ".webmanifest": "application/manifest+json; charset=utf-8",
   ".txt": "text/plain; charset=utf-8",
   ".mp4": "video/mp4",
   ".webm": "video/webm"
 };
-const CSP = "default-src 'self'; img-src 'self' data: blob: https:; style-src 'self'; script-src 'self'; connect-src 'self'; font-src 'self'; media-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+const CSP = "default-src 'self'; img-src 'self' data: blob: https:; style-src 'self'; script-src 'self'; worker-src 'self'; connect-src 'self'; font-src 'self'; media-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 const LONG_CACHE = /^\/(images|fonts|vendor)\//;
 const STAFF = /^\/(admin|cashier|waiter|kitchen|bar)\//;
 
@@ -78,7 +79,12 @@ const server = http.createServer((req, res) => {
     "Referrer-Policy": "same-origin",
     "X-Frame-Options": "DENY"
   };
-  if (LONG_CACHE.test(p)) base["Cache-Control"] = "public, max-age=3600";
+  if (p === "/sw.js") {
+    base["Cache-Control"] = "no-cache";
+    base["Service-Worker-Allowed"] = "/";
+  } else if (p === "/manifest.webmanifest") {
+    base["Cache-Control"] = "no-cache";
+  } else if (LONG_CACHE.test(p)) base["Cache-Control"] = "public, max-age=3600";
   else if (/\.(html)$/.test(target) || /\.(js|css)$/.test(target)) base["Cache-Control"] = "no-cache";
   if (STAFF.test(p)) base["X-Robots-Tag"] = "noindex";
   const size = fs.statSync(target).size;
@@ -126,8 +132,10 @@ async function seedIfEmpty() {
 const PORT = Number(process.env.PORT) || 3000;
 seedIfEmpty().then(async () => {
   const OPS = require("./lib/operations.js");
+  const IDEM = require("./lib/idempotency.js");
   await OPS.ensureOperationsSchema();
-  console.log("ops: v10 schema ready");
+  await IDEM.ensureIdempotencySchema();
+  console.log("ops: v10 schema ready (idempotency ready)");
   server.listen(PORT, "0.0.0.0", () => console.log("BARKOT CAFE server listening on 0.0.0.0:" + PORT));
 }).catch(e => { console.error("boot failed:", e.message); process.exit(1); });
 server.keepAliveTimeout = 65000;
